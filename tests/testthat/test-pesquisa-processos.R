@@ -117,6 +117,58 @@ test_that("resposta vazia retorna objeto válido com zero hits", {
   expect_equal(nrow(tabela), 0L)
 })
 
+test_that("ajuizamento, grau e campos são enviados e preservados na paginação", {
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  corpo <- carregar_fixture("resposta_pesquisa_processos.json")
+  consultas <- list()
+  httr2::local_mocked_responses(function(req) {
+    consulta <- jsonlite::fromJSON(rawToChar(req$body$data), simplifyVector = FALSE)
+    consultas[[length(consultas) + 1L]] <<- consulta
+    i <- if (is.null(consulta$search_after)) 1L else 2L
+    hit <- corpo$hits$hits[[i]]
+    hit$`_source` <- hit$`_source`[unlist(consulta$`_source`)]
+    corpo$hits$hits <- list(hit)
+    resposta_http_pesquisa(corpo)
+  })
+
+  pagina <- datajud::datajud_pesquisar_processos("TJSP", assunto_codigo = 4829L,
+    classe_codigo = 7L, ajuizamento_de = as.Date("2024-02-29"),
+    ajuizamento_ate = "2024-02-29", grau = c("g1", "JE", "G1"),
+    campos = c("numeroProcesso", "id"), size = 1L, cliente = cliente)
+  seguinte <- datajud::datajud_pesquisar_proxima_pagina(pagina, pausa = 0, cliente = cliente)
+  filtros <- consultas[[1L]]$query$bool$filter
+  expect_identical(filtros[[3L]]$terms$`grau.keyword`, list("G1", "JE"))
+  expect_identical(filtros[[4L]]$range$dataAjuizamento,
+    list(gte = "2024-02-29T00:00:00Z", lt = "2024-03-01T00:00:00Z"))
+  expect_identical(consultas[[1L]]$`_source`, list("id", "numeroProcesso"))
+  expect_identical(consultas[[2L]]$`_source`, consultas[[1L]]$`_source`)
+  expect_identical(consultas[[2L]]$query, consultas[[1L]]$query)
+  expect_identical(consultas[[2L]]$search_after, pagina$metadados$proximo_cursor)
+  expect_identical(tibble::as_tibble(seguinte)$id, "processo-exemplo-2")
+})
+
+test_that("datas, grau e campos inválidos são rejeitados antes de acessar a API", {
+  pesquisa <- function(...) datajud::datajud_pesquisar_processos("TJSP", classe_codigo = 7L, ...)
+  expect_error(pesquisa(ajuizamento_de = "2024-02-30"), "ajuizamento_de")
+  expect_error(pesquisa(ajuizamento_de = "2024-02-29", ajuizamento_ate = "2024-02-01"),
+               "ajuizamento_de.*ajuizamento_ate")
+  expect_error(pesquisa(ajuizamento_ate = NA_character_), "ajuizamento_ate")
+  expect_error(pesquisa(grau = c("G1", " ")), "grau")
+  expect_error(pesquisa(campos = NA_character_), "campos")
+})
+
+test_that("resposta HTTP 200 com trabalho parcial gera erro de conteúdo", {
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  respostas_parciais <- list(list(timed_out = TRUE), list(terminated_early = TRUE),
+                             list(`_shards` = list(failed = 1L)))
+  for (parcial in respostas_parciais) {
+    corpo <- c(carregar_fixture("resposta_vazia.json"), parcial)
+    httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
+    expect_error(datajud::datajud_pesquisar_processos("TJSP", classe_codigo = 7L,
+      cliente = cliente), "resposta parcial", class = "datajud_erro_conteudo")
+  }
+})
+
 test_that("impressão é compacta e conversão usa id como chave", {
   cliente <- datajud::datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
