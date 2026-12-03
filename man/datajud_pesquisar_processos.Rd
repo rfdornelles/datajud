@@ -13,6 +13,10 @@ datajud_pesquisar_processos(
   size = 100L,
   cursor = NULL,
   exigir_todos_assuntos = FALSE,
+  ajuizamento_de = NULL,
+  ajuizamento_ate = NULL,
+  grau = NULL,
+  campos = NULL,
   cliente = NULL
 )
 }
@@ -36,6 +40,16 @@ numérico e o \code{id} textual retornados pela ordenação composta.}
 \item{exigir_todos_assuntos}{Se \code{TRUE}, exige a presença de todos os assuntos
 informados; por padrão, qualquer assunto satisfaz o filtro.}
 
+\item{ajuizamento_de, ajuizamento_ate}{Limites opcionais, inclusivos, da data
+de ajuizamento em UTC. Aceitam \code{Date} ou texto \code{AAAA-MM-DD}.}
+
+\item{grau}{Um ou mais códigos de grau de jurisdição (por exemplo \code{"G1"},
+\code{"G2"} ou \code{"JE"}), combinados com OR.}
+
+\item{campos}{Vetor opcional de campos da fonte, com nomes da API. \code{id} é
+incluído automaticamente. Com \code{NULL}, retorna a fonte completa. Para
+ler andamentos, preserve o campo \code{movimentos}.}
+
 \item{cliente}{Objeto opcional criado por \code{\link[=datajud_cliente]{datajud_cliente()}}. Quando \code{NULL},
 um cliente transitório é criado automaticamente.}
 }
@@ -45,8 +59,9 @@ Objeto \code{datajud_resultado} com hits, consulta sanitizada e metadados.
 \description{
 Executa uma página de pesquisa na API Pública do Datajud. Códigos dentro da
 mesma categoria são combinados com OR; categorias diferentes são combinadas
-com AND. A função retorna resultados e metadados diretamente, sem criar
-objetos no ambiente global.
+com AND. Informe pelo menos um assunto, uma classe ou um órgão. Grau e
+data de ajuizamento podem refinar esse recorte. A função retorna resultados
+e metadados diretamente, sem criar objetos no ambiente global.
 }
 \examples{
 \dontrun{
@@ -73,8 +88,9 @@ por_orgao <- datajud_pesquisar_processos(
 combinada <- datajud_pesquisar_processos(
   "TJSP",
   assunto_codigo = c(899, 900),
-  classe_codigo = 1116,
-  orgao_codigo = 13597,
+  classe_codigo = 1116, orgao_codigo = 13597,
+  ajuizamento_de = "2024-01-01", ajuizamento_ate = "2024-12-31",
+  grau = "G1", campos = "numeroProcesso",
   cliente = datajud_cliente(timeout = 60)
 )
 tibble::as_tibble(combinada)

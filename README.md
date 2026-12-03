@@ -99,6 +99,22 @@ resultados <- datajud_pesquisar_processos(
 )
 ```
 
+Também é possível restringir a data de ajuizamento e o grau de
+jurisdição. `campos` reduz a resposta aos campos solicitados e inclui
+`id` automaticamente.
+
+``` r
+resultados <- datajud_pesquisar_processos(
+  tribunal = "TJSP",
+  assunto_codigo = 4829,
+  classe_codigo = 7,
+  ajuizamento_de = "2024-01-01",
+  ajuizamento_ate = "2024-03-31",
+  grau = "G1",
+  campos = "numeroProcesso"
+)
+```
+
 Quando for necessário configurar o transporte, informe `cliente` por
 último:
 

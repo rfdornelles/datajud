@@ -48,6 +48,9 @@ pode ser reutilizado no mesmo tribunal, depois de conferir o nome associado.
 Informe ao menos um filtro. Assuntos e órgãos aceitam vetores; classe aceita um
 único código. Dentro de uma categoria a combinação é OR; entre categorias é AND.
 `exigir_todos_assuntos = TRUE` muda os assuntos para AND.
+`ajuizamento_de` e `ajuizamento_ate` são dias inclusivos em UTC. `grau` aceita
+um ou mais códigos, combinados com OR. Use `campos` quando precisar de uma
+resposta menor. O `id` sempre acompanha os campos selecionados.
 
 ```{r pesquisar-rede, eval=FALSE}
 cliente <- datajud_cliente()

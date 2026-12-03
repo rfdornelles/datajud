@@ -7,6 +7,7 @@
 draft/*
 .cache/datajud-wiki/
 .cache/tpu/
+.cache/aula-datajud/
 .Renviron
 .env
 .env.*
