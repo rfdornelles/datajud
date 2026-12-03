@@ -176,15 +176,16 @@ resultado <- datajud_pesquisar_processos(
   size = 500
 )
 
-# Os leitores recebem os hits, não o objeto de resultado inteiro:
-processos <- datajud_ler_processo(resultado$hits)
+# Os leitores recebem diretamente o objeto de resultado:
+processos <- datajud_ler_processo(resultado)
 ```
 
 A função antiga devolvia diretamente a lista de hits. A nova função devolve
 um `datajud_resultado`, que também preserva metadados, consulta e cursor. Para
 obter apenas a estrutura antiga, use `resultado$hits`; para análise tabular,
-use `tibble::as_tibble(resultado)`. Nesta versão, os leitores também recebem
-`resultado$hits`, como no exemplo, e não o objeto `datajud_resultado` inteiro.
+use `tibble::as_tibble(resultado)`. Os leitores aceitam tanto essa lista de hits
+quanto o próprio `datajud_resultado`, inclusive quando ele representa uma
+página aberta por `datajud_ler_pagina()`.
 
 ## Leitura dos resultados
 
@@ -195,7 +196,64 @@ são preservados em uma list-column para manter uma linha por processo.
 processos <- datajud_ler_processo(respostas)
 movimentacoes <- datajud_ler_movimentacoes(respostas)
 assuntos <- datajud_desaninhar_assuntos(processos)
+
+# Um resultado de pesquisa também pode ser fornecido diretamente:
+processos <- datajud_ler_processo(resultado)
 ```
+
+## Assuntos e classes disponíveis offline
+
+`datajud_assuntos` e `datajud_classes` incluem códigos ativos e inativos das
+Tabelas Processuais Unificadas do CNJ. O uso dos datasets não faz downloads:
+
+```{r eval=FALSE}
+datajud::datajud_assuntos[c("codigo", "nome", "codigo_pai", "ativo")]
+datajud::datajud_classes[c("codigo", "nome", "codigo_pai", "ativo")]
+unique(attr(datajud::datajud_assuntos, "tpu_fontes")$versao)
+```
+
+Use as buscas locais para encontrar códigos pelo nome, ignorando caixa e
+acentos. Por padrão, elas retornam até 20 itens ativos, ordenados por código
+exato, nome exato, prefixo e trecho do nome, com desempate por código crescente:
+
+```{r eval=FALSE}
+datajud_buscar_assunto("educacao", limite = 5)
+datajud_buscar_classe("procedimento comum civel")
+datajud_buscar_assunto(899, ativos = NULL)
+
+# Filhos diretos, incluindo itens inativos; NA seleciona raízes.
+datajud_buscar_assunto(codigo_pai = 12775, ativos = NULL, limite = Inf)
+
+# O acesso à API ocorre somente nesta chamada de pesquisa:
+classe <- datajud_buscar_classe("procedimento comum civel", limite = 1)
+datajud_pesquisar_processos("TJSP", classe_codigo = classe$codigo)
+```
+
+A versão distribuída é de 12/09/2026 (SGT 83). O atributo `tpu_fontes`
+registra URLs e hashes. A documentação dos datasets descreve as datas,
+as listas de segmentos e graus e os atributos de auditoria para publicações
+divergentes e ancestrais recuperados do SQL. A atualização é explícita e
+está descrita em [data-raw/README-tpu.md](data-raw/README-tpu.md).
+
+## Guias e dicionário dos retornos
+
+As vinhetas incluem exemplos locais executáveis e chamadas à API que devem ser
+executadas manualmente. Depois de instalar o pacote com as vinhetas:
+
+```{r eval=FALSE}
+vignette("autenticacao-e-erros", package = "datajud")
+vignette("pesquisa-e-leitura", package = "datajud")
+vignette("paginacao-e-coleta", package = "datajud")
+vignette("dicionario-retornos", package = "datajud")
+```
+
+Na instalação pelo GitHub, use `build_vignettes = TRUE` em
+`remotes::install_github("rfdornelles/datajud", build_vignettes = TRUE)`.
+Os fontes estão em [vignettes/](vignettes/). O dicionário também está disponível
+como CSV em `system.file("extdata", "dicionario-retornos.csv", package = "datajud")`.
+Para validar a documentação na raiz do repositório, execute
+`Rscript scripts/verificar_vinhetas.R`: o script instala o pacote em biblioteca
+temporária, bloqueia o transporte de rede e verifica os links entre as vinhetas.
 
 ## Contrato da API e cache da Wiki
 
@@ -229,5 +287,9 @@ argumentos explícitos, funções composáveis, retornos previsíveis e testes
 reproduzíveis sem rede.
 
 Contribuições, sugestões e relatos de erro são bem-vindos. Consulte o
+[guia de contribuição](CONTRIBUTING.md), a
+[política de compatibilidade](COMPATIBILIDADE.md) e o
+[checklist de release](RELEASE.md). Revisão final, merge e publicação são
+responsabilidade do mantenedor. Consulte também o
 [roadmap](https://github.com/rfdornelles/datajud/issues?q=is%3Aissue+label%3Aroadmap)
 antes de propor mudanças maiores.

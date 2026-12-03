@@ -111,10 +111,31 @@ novo_datajud_resultado <- function(resposta, tribunal, consulta,
   hits <- purrr::pluck(resposta, "hits", "hits", .default = NULL)
   if (!is.list(hits)) {
     abortar_resposta_pesquisa(
-      "A resposta da API n\u00E3o cont\u00E9m uma lista de resultados v\u00E1lida."
+      paste0(
+        "A resposta da API cont\u00E9m cursor de pagina\u00E7\u00E3o ausente ou ",
+        "malformado."
+      )
     )
   }
+  tryCatch(
+    normalizar_cursor_datajud(cursor),
+    error = function(cnd) {
+      abortar_resposta_pesquisa(
+        paste0(
+          "A resposta da API cont\u00E9m cursor de pagina\u00E7\u00E3o ausente ou ",
+          "malformado."
+        )
+      )
+    }
+  )
+}
 
+construir_datajud_resultado <- function(hits, consulta, metadados) {
+  if (!is.list(hits)) {
+    abortar_resposta_pesquisa(
+      "Os hits do resultado devem ser armazenados em uma lista."
+    )
+  }
   extrair_ids_hits(hits)
   total <- extrair_total_pesquisa(resposta)
   cursor_utilizado <- purrr::pluck(
@@ -159,6 +180,77 @@ novo_datajud_resultado <- function(resposta, tribunal, consulta,
   )
 }
 
+validar_datajud_resultado <- function(x) {
+  if (!inherits(x, "datajud_resultado") ||
+      !is.list(x) ||
+      !all(c("hits", "consulta", "metadados") %in% names(x))) {
+    abortar_resposta_pesquisa(
+      "O objeto `datajud_resultado` \u00E9 inv\u00E1lido."
+    )
+  }
+  resultado <- construir_datajud_resultado(
+    x$hits,
+    x$consulta,
+    x$metadados
+  )
+  if (!identical(resultado$consulta, x$consulta)) {
+    abortar_resposta_pesquisa(
+      "O resultado cont\u00E9m dados sens\u00EDveis em sua consulta."
+    )
+  }
+  invisible(x)
+}
+
+novo_datajud_resultado <- function(resposta, tribunal, consulta,
+                                   pagina = NULL) {
+  hits <- purrr::pluck(resposta, "hits", "hits", .default = NULL)
+  if (!is.list(hits)) {
+    abortar_resposta_pesquisa(
+      "A resposta da API n\u00E3o cont\u00E9m uma lista de resultados v\u00E1lida."
+    )
+  }
+
+  extrair_ids_hits(hits)
+  total <- extrair_total_pesquisa(resposta)
+  cursor_utilizado <- purrr::pluck(
+    consulta,
+    "search_after",
+    .default = NULL
+  )
+  cursor_utilizado <- normalizar_cursor_datajud(cursor_utilizado)
+  proximo_cursor <- if (length(hits) == 0L) {
+    NULL
+  } else {
+    extrair_cursor_resultado(hits[[length(hits)]])
+  }
+  if (!is.null(cursor_utilizado) &&
+      identical(cursor_utilizado, proximo_cursor)) {
+    abortar_paginacao_datajud(
+      paste0(
+        "A API repetiu o cursor da p\u00E1gina anterior. ",
+        "A pagina\u00E7\u00E3o foi interrompida para evitar um loop infinito."
+      )
+    )
+  }
+  if (is.null(pagina)) {
+    pagina <- if (is.null(cursor_utilizado)) 1L else NA_integer_
+  }
+
+  construir_datajud_resultado(
+    hits = hits,
+    consulta = consulta,
+    metadados = list(
+      tribunal = tribunal,
+      total_valor = total$valor,
+      total_relacao = total$relacao,
+      quantidade_recebida = length(hits),
+      pagina = pagina,
+      cursor_utilizado = cursor_utilizado,
+      proximo_cursor = proximo_cursor
+    )
+  )
+}
+
 #' Imprimir um resultado de pesquisa do Datajud
 #'
 #' @param x Objeto `datajud_resultado`.
@@ -167,6 +259,7 @@ novo_datajud_resultado <- function(resposta, tribunal, consulta,
 #' @return O próprio objeto, invisivelmente.
 #' @export
 print.datajud_resultado <- function(x, ...) {
+  validar_datajud_resultado(x)
   total <- if (identical(x$metadados$total_relacao, "gte")) {
     paste("pelo menos", x$metadados$total_valor)
   } else {
@@ -207,6 +300,7 @@ print.datajud_resultado <- function(x, ...) {
 #' @return Tibble com as colunas `id`, `numero_processo` e `dados`.
 #' @export
 as_tibble.datajud_resultado <- function(x, ...) {
+  validar_datajud_resultado(x)
   fontes <- lapply(
     x$hits,
     function(hit) purrr::pluck(hit, "_source", .default = list())
