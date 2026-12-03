@@ -1,5 +1,9 @@
 # datajud 0.0.0.9000
 
+* `datajud_pesquisar_processos()` aceita limites inclusivos de ajuizamento em
+  UTC, graus de jurisdição e seleção de campos da fonte. A paginação preserva
+  essas opções. Respostas parciais sinalizadas pela API geram erro de conteúdo.
+
 * Define guias de contribuição, compatibilidade após 1.0.0 e checklist de
   release, com revisão e merge manuais pelo mantenedor. Versiona a configuração
   de proteção da branch principal e adiciona auditoria de regras e links.

@@ -24,8 +24,9 @@ executar_pesquisa_datajud <- function(tribunal, consulta, cliente,
 #'
 #' Executa uma página de pesquisa na API Pública do Datajud. Códigos dentro da
 #' mesma categoria são combinados com OR; categorias diferentes são combinadas
-#' com AND. A função retorna resultados e metadados diretamente, sem criar
-#' objetos no ambiente global.
+#' com AND. Informe pelo menos um assunto, uma classe ou um órgão. Grau e
+#' data de ajuizamento podem refinar esse recorte. A função retorna resultados
+#' e metadados diretamente, sem criar objetos no ambiente global.
 #'
 #' @param tribunal Sigla do tribunal a consultar.
 #' @param ... Compatibilidade temporária com `cliente` na posição antiga. Novas
@@ -38,6 +39,13 @@ executar_pesquisa_datajud <- function(tribunal, consulta, cliente,
 #'   numérico e o `id` textual retornados pela ordenação composta.
 #' @param exigir_todos_assuntos Se `TRUE`, exige a presença de todos os assuntos
 #'   informados; por padrão, qualquer assunto satisfaz o filtro.
+#' @param ajuizamento_de,ajuizamento_ate Limites opcionais, inclusivos, da data
+#'   de ajuizamento em UTC. Aceitam `Date` ou texto `AAAA-MM-DD`.
+#' @param grau Um ou mais códigos de grau de jurisdição (por exemplo `"G1"`,
+#'   `"G2"` ou `"JE"`), combinados com OR.
+#' @param campos Vetor opcional de campos da fonte, com nomes da API. `id` é
+#'   incluído automaticamente. Com `NULL`, retorna a fonte completa. Para
+#'   ler andamentos, preserve o campo `movimentos`.
 #' @param cliente Objeto opcional criado por [datajud_cliente()]. Quando `NULL`,
 #'   um cliente transitório é criado automaticamente.
 #'
@@ -69,8 +77,9 @@ executar_pesquisa_datajud <- function(tribunal, consulta, cliente,
 #' combinada <- datajud_pesquisar_processos(
 #'   "TJSP",
 #'   assunto_codigo = c(899, 900),
-#'   classe_codigo = 1116,
-#'   orgao_codigo = 13597,
+#'   classe_codigo = 1116, orgao_codigo = 13597,
+#'   ajuizamento_de = "2024-01-01", ajuizamento_ate = "2024-12-31",
+#'   grau = "G1", campos = "numeroProcesso",
 #'   cliente = datajud_cliente(timeout = 60)
 #' )
 #' tibble::as_tibble(combinada)
@@ -84,6 +93,10 @@ datajud_pesquisar_processos <- function(
     size = 100L,
     cursor = NULL,
     exigir_todos_assuntos = FALSE,
+    ajuizamento_de = NULL,
+    ajuizamento_ate = NULL,
+    grau = NULL,
+    campos = NULL,
     cliente = NULL) {
   argumentos <- list(...)
   tribunal <- validar_tribunal_pesquisa(tribunal)
@@ -93,7 +106,11 @@ datajud_pesquisar_processos <- function(
     orgao_codigo = orgao_codigo,
     size = size,
     cursor = cursor,
-    exigir_todos_assuntos = exigir_todos_assuntos
+    exigir_todos_assuntos = exigir_todos_assuntos,
+    ajuizamento_de = ajuizamento_de,
+    ajuizamento_ate = ajuizamento_ate,
+    grau = grau,
+    campos = campos
   )
   cliente <- resolver_cliente_posicional(
     argumentos,

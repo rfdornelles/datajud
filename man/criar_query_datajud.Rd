@@ -11,7 +11,11 @@ criar_query_datajud(
   size = 100L,
   cursor = NULL,
   ordenacao = c("@timestamp", "id.keyword"),
-  exigir_todos_assuntos = FALSE
+  exigir_todos_assuntos = FALSE,
+  ajuizamento_de = NULL,
+  ajuizamento_ate = NULL,
+  grau = NULL,
+  campos = NULL
 )
 }
 \arguments{
@@ -28,6 +32,15 @@ textual devolvidos pela ordenação composta.}
 \item{ordenacao}{Campos de ordenação estável confirmados no contrato.}
 
 \item{exigir_todos_assuntos}{Se \code{TRUE}, cria um filtro para cada assunto.}
+
+\item{ajuizamento_de, ajuizamento_ate}{Limites opcionais, inclusivos, da data
+de ajuizamento em UTC. Aceitam \code{Date} ou texto \code{AAAA-MM-DD}.}
+
+\item{grau}{Códigos opcionais de grau de jurisdição, por exemplo \code{"G1"}.
+Vários códigos são combinados com OR.}
+
+\item{campos}{Vetor opcional de campos de \verb{_source} a retornar. Inclui \code{id}
+automaticamente. Por padrão, retorna a fonte completa.}
 }
 \value{
 Lista pronta para serialização JSON.

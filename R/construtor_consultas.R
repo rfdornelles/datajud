@@ -55,8 +55,52 @@ validar_ordenacao_consulta <- function(ordenacao) {
   unname(ordenacao)
 }
 
-filtro_terms_datajud <- function(campo, codigos) {
-  list(terms = stats::setNames(list(I(codigos)), campo))
+filtro_terms_datajud <- function(campo, valores) {
+  list(terms = stats::setNames(list(I(valores)), campo))
+}
+
+validar_textos_consulta <- function(valores, argumento) {
+  if (is.null(valores)) return(NULL)
+
+  if (!is.character(valores) || length(valores) == 0L || anyNA(valores) ||
+      any(!nzchar(trimws(valores)))) {
+    cli::cli_abort("{.arg {argumento}} deve conter um ou mais textos n\u00e3o vazios.")
+  }
+
+  unique(unname(trimws(valores)))
+}
+
+validar_data_ajuizamento <- function(valor, argumento) {
+  if (is.null(valor)) return(NULL)
+
+  data <- as.Date(NA_character_)
+  if (length(valor) == 1L && inherits(valor, "Date") &&
+      is.finite(unclass(valor)) && unclass(valor) == floor(unclass(valor))) {
+    data <- valor
+  } else if (is.character(valor) && length(valor) == 1L && !is.na(valor) &&
+             grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", valor)) {
+    data <- as.Date(valor, format = "%Y-%m-%d")
+  }
+  if (is.na(data)) {
+    cli::cli_abort("{.arg {argumento}} deve ser uma data v\u00e1lida no formato AAAA-MM-DD.")
+  }
+
+  data
+}
+
+filtro_ajuizamento_datajud <- function(ajuizamento_de, ajuizamento_ate) {
+  inicio <- validar_data_ajuizamento(ajuizamento_de, "ajuizamento_de")
+  fim <- validar_data_ajuizamento(ajuizamento_ate, "ajuizamento_ate")
+  if (is.null(inicio) && is.null(fim)) return(NULL)
+
+  if (!is.null(inicio) && !is.null(fim) && inicio > fim) {
+    cli::cli_abort("{.arg ajuizamento_de} deve ser anterior ou igual a {.arg ajuizamento_ate}.")
+  }
+
+  limites <- list()
+  if (!is.null(inicio)) limites$gte <- format(inicio, "%Y-%m-%dT00:00:00Z")
+  if (!is.null(fim)) limites$lt <- format(fim + 1L, "%Y-%m-%dT00:00:00Z")
+  list(range = list(dataAjuizamento = limites))
 }
 
 validar_exigir_todos <- function(valor, argumento) {
@@ -116,6 +160,12 @@ normalizar_cursor_datajud <- function(cursor) {
 #'   textual devolvidos pela ordenação composta.
 #' @param ordenacao Campos de ordenação estável confirmados no contrato.
 #' @param exigir_todos_assuntos Se `TRUE`, cria um filtro para cada assunto.
+#' @param ajuizamento_de,ajuizamento_ate Limites opcionais, inclusivos, da data
+#'   de ajuizamento em UTC. Aceitam `Date` ou texto `AAAA-MM-DD`.
+#' @param grau Códigos opcionais de grau de jurisdição, por exemplo `"G1"`.
+#'   Vários códigos são combinados com OR.
+#' @param campos Vetor opcional de campos de `_source` a retornar. Inclui `id`
+#'   automaticamente. Por padrão, retorna a fonte completa.
 #'
 #' @return Lista pronta para serialização JSON.
 #' @keywords internal
@@ -126,7 +176,11 @@ criar_query_datajud <- function(
     size = 100L,
     cursor = NULL,
     ordenacao = c("@timestamp", "id.keyword"),
-    exigir_todos_assuntos = FALSE) {
+    exigir_todos_assuntos = FALSE,
+    ajuizamento_de = NULL,
+    ajuizamento_ate = NULL,
+    grau = NULL,
+    campos = NULL) {
   assunto_codigo <- validar_codigos_consulta(
     assunto_codigo,
     "assunto_codigo"
@@ -144,6 +198,9 @@ criar_query_datajud <- function(
     exigir_todos_assuntos,
     "exigir_todos_assuntos"
   )
+  grau <- unique(toupper(validar_textos_consulta(grau, "grau")))
+  campos <- validar_textos_consulta(campos, "campos")
+  ajuizamento <- filtro_ajuizamento_datajud(ajuizamento_de, ajuizamento_ate)
 
   if (all(vapply(
     list(assunto_codigo, classe_codigo, orgao_codigo),
@@ -181,6 +238,11 @@ criar_query_datajud <- function(
     )
   }
 
+  if (length(grau) > 0L) {
+    filtros <- append(filtros, list(filtro_terms_datajud("grau.keyword", grau)))
+  }
+  if (!is.null(ajuizamento)) filtros <- append(filtros, list(ajuizamento))
+
   consulta <- list(
     size = size,
     query = list(bool = list(filter = filtros)),
@@ -193,6 +255,7 @@ criar_query_datajud <- function(
   if (!is.null(cursor)) {
     consulta$search_after <- I(unname(cursor))
   }
+  if (!is.null(campos)) consulta[["_source"]] <- I(unique(c("id", campos)))
 
   consulta
 }

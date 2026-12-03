@@ -224,6 +224,11 @@ validar_datajud_resultado <- function(x) {
 
 novo_datajud_resultado <- function(resposta, tribunal, consulta,
                                    pagina = NULL) {
+  falhas <- purrr::pluck(resposta, "_shards", "failed", .default = 0L)
+  if (isTRUE(resposta$timed_out) || isTRUE(resposta$terminated_early) ||
+      isTRUE(falhas > 0L)) {
+    abortar_resposta_pesquisa("A API devolveu uma resposta parcial da pesquisa. Tente novamente.")
+  }
   hits <- purrr::pluck(resposta, "hits", "hits", .default = NULL)
   if (!is.list(hits)) {
     abortar_resposta_pesquisa(

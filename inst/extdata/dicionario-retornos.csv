@@ -36,7 +36,8 @@ consulta,size,numeric,1,"Tamanho solicitado da página, de 1 a 10000."
 consulta,query,list,1,Objeto bool com filter; ver consulta_bool.
 consulta,sort,list,2 objetos,"@timestamp e id.keyword, cada um com order = asc."
 consulta,search_after,list/NULL,ausente ou 2 valores,Cursor composto; ausente na primeira requisição.
-consulta_bool,filter,list,1..n,"Cada elemento contém terms: nome do campo (assuntos.codigo, classe.codigo ou orgaoJulgador.codigo) mapeado a vetor de códigos numéricos. Filtros combinados com AND; valores de cada terms com OR."
+consulta,_source,character,opcional,"Vetor de campos solicitados da fonte, incluindo id; ausente para a fonte completa."
+consulta_bool,filter,list,1..n,"Filtros terms ou range combinados com AND; valores de cada terms com OR."
 processos,id,character,1 por processo,Chave única obrigatória.
 processos,tribunal,character,0..1 por processo; NA,Sigla do tribunal.
 processos,numero_processo,character,0..1 por processo; NA,Número textual; não usar como chave única.
@@ -174,5 +175,6 @@ fonte_complemento,nome,character/NULL,0..1,Nome do complemento.
 fonte_orgao_movimento,codigoOrgao,numeric/NULL,0..1,Código do órgão associado ao movimento.
 fonte_orgao_movimento,nomeOrgao,character/NULL,0..1,Nome do órgão associado ao movimento.
 consulta_query,bool,list,1,Objeto com a lista filter; ver consulta_bool.
-consulta_filtro,terms,list,1,"Objeto cujo nome é assuntos.codigo, classe.codigo ou orgaoJulgador.codigo; valor numérico de comprimento 1..n (apenas 1 para classe)."
+consulta_filtro,terms,list,opcional,"Campo de código TPU ou órgão com vetor numérico, ou grau.keyword com vetor textual. Um filtro contém terms ou range."
+consulta_filtro,range,list,opcional,"Intervalo de dataAjuizamento com gte para o início e/ou lt para a meia-noite UTC do dia seguinte ao fim."
 consulta_ordem,order,character,1,"asc, tanto para @timestamp como para id.keyword."
