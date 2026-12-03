@@ -1,5 +1,37 @@
 # datajud 0.0.0.9000
 
+* Define guias de contribuição, compatibilidade após 1.0.0 e checklist de
+  release, com revisão e merge manuais pelo mantenedor. Versiona a configuração
+  de proteção da branch principal e adiciona auditoria de regras e links.
+
+* Adiciona quatro vinhetas sobre autenticação e erros, pesquisa e leitura,
+  paginação e retomada, e o dicionário dos retornos. Exemplos sintéticos permitem
+  executar os fluxos locais sem rede. O dicionário CSV é verificado contra os
+  retornos das fixtures; a CI constrói as vinhetas com transporte bloqueado.
+
+* `datajud_buscar_assunto()` e `datajud_buscar_classe()` localizam códigos nas
+  TPU locais sem acessar a rede. A busca ignora caixa e acentos, prioriza código,
+  nome exato, prefixo e trecho do nome e permite filtros por status, pai e limite.
+  `codigo_pai = NA` lista raízes; `ativos = NULL` inclui ativos e inativos.
+
+* Adiciona `datajud_assuntos` e `datajud_classes`, datasets locais das TPU
+  oficiais, com atualização explícita e reproduzível, descoberta de versão,
+  manifesto de fontes e hashes. A geração lê HTML legado, recupera ancestrais
+  omitidos pelo XLS no SQL oficial e valida conflitos e hierarquia. Datas de
+  publicação divergentes entre segmentos são preservadas para auditoria.
+
+* `datajud_abrir_coleta()` reabre coletas gravadas sem materializar hits, e
+  `datajud_ler_pagina()` lê explicitamente um único arquivo NDJSON como
+  `datajud_resultado`. A abertura rejeita páginas órfãs e adia a validação do
+  conteúdo e do checksum para a leitura da página selecionada.
+* Objetos `datajud_coleta` e `datajud_resultado` agora têm invariantes
+  centralizadas e impressão compacta. Os leitores de processos e movimentações
+  aceitam diretamente resultados de pesquisa ou páginas de uma coleta, mas
+  rejeitam a materialização implícita de uma coleta inteira.
+
+* `datajud_coletar_processos()` grava coletas extensas incrementalmente, com
+  um arquivo NDJSON atômico por página, manifesto versionado, checksums, limites
+  seguros e retomada após falhas sem carregar todos os hits na memória.
 * `datajud_pesquisar_proxima_pagina()` continua uma pesquisa por `search_after`
   com uma requisição sequencial por chamada, pausa configurável e proteção
   contra cursor ou processos repetidos. Metadados agora registram página e

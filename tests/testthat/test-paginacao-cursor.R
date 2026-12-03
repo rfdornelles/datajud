@@ -274,3 +274,12 @@ test_that("valida resultado, pausa e cliente antes de continuar", {
     pagina, pausa = 0, cliente = cliente
   ))
 })
+
+test_that("uma página reaberta valida os metadados sem resposta HTTP", {
+  diretorio <- system.file("extdata", "exemplo-coleta", package = "datajud")
+  pagina <- datajud::datajud_ler_pagina(datajud::datajud_abrir_coleta(diretorio), 1L)
+
+  expect_equal(nrow(datajud::datajud_ler_processo(pagina)), 1L)
+  pagina$metadados$quantidade_recebida <- 0L
+  expect_error(datajud::datajud_ler_processo(pagina), class = "datajud_erro_conteudo")
+})
