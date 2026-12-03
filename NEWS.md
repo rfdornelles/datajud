@@ -1,4 +1,4 @@
-# datajud 0.0.0.9000
+# datajud 0.1.0
 
 * `datajud_pesquisar_processos()` aceita limites inclusivos de ajuizamento em
   UTC, graus de jurisdição e seleção de campos da fonte. A paginação preserva
