@@ -4,7 +4,7 @@
 #'
 #' Executa a pesquisa página a página e grava cada página concluída em um
 #' arquivo NDJSON independente. A função mantém no máximo uma página de hits
-#' em memória e retorna somente caminhos e metadados. Por padrão, percorre
+#' em memória por tribunal ativo e retorna somente caminhos e metadados. Por padrão, percorre
 #' todos os tribunais disponíveis até esgotar os resultados de cada um.
 #' As páginas concluídas permanecem disponíveis após falhas e a coleta pode
 #' ser retomada com os mesmos filtros e o mesmo diretório.
@@ -22,7 +22,7 @@
 #'   O padrão `Inf` permite coletar todos os registros disponíveis.
 #' @param limite_paginas Máximo acumulado de páginas com dados por tribunal.
 #'   O padrão `Inf` permite percorrer todas as páginas disponíveis.
-#' @param pausa Segundos entre requisições consecutivas, entre 0 e 60.
+#' @param pausa Segundos entre páginas do mesmo tribunal, entre 0 e 60.
 #' @param retomar Se `TRUE`, retoma uma coleta compatível existente. Se
 #'   `FALSE`, exige que ainda não exista manifesto no diretório.
 #' @param exigir_todos_assuntos Se `TRUE`, exige todos os assuntos informados;
@@ -30,6 +30,10 @@
 #' @param verboso Se `TRUE` (padrão), exibe no console o andamento por
 #'   tribunal e página, as falhas e o resumo de processos novos e existentes.
 #'   Use `FALSE` para suprimir as mensagens de progresso.
+#' @param max_active Número máximo de tribunais simultâneos (padrão 4).
+#'   Use 1 para executar em série. Cada tribunal pagina em ordem e aplica
+#'   `pausa` entre suas próprias consultas. Cada sessão paralela consome
+#'   memória para uma página e os metadados da coleta.
 #' @param cliente Objeto opcional criado por [datajud_cliente()]. Quando `NULL`,
 #'   um cliente transitório é criado automaticamente.
 #'
@@ -69,6 +73,7 @@ datajud_coletar_processos <- function(
     retomar = TRUE,
     exigir_todos_assuntos = FALSE,
     verboso = TRUE,
+    max_active = 4L,
     cliente = NULL) {
   # Compatibilidade com chamadas anteriores que passavam cliente por posição.
   if (missing(cliente) && !"verboso" %in% names(sys.call()) &&
@@ -76,6 +81,13 @@ datajud_coletar_processos <- function(
     cliente <- verboso
     verboso <- TRUE
   }
+  if (missing(cliente) && !"max_active" %in% names(sys.call()) &&
+      (inherits(max_active, "datajud_cliente") || is.null(max_active))) {
+    cliente <- max_active
+    max_active <- 4L
+  }
+  max_active <- validar_limite_coleta(max_active, "max_active")
+  if (!is.finite(max_active)) cli::cli_abort("{.arg max_active} deve ser finito.")
   if (!is.logical(verboso) || length(verboso) != 1L || is.na(verboso)) {
     cli::cli_abort("{.arg verboso} deve ser `TRUE` ou `FALSE`.")
   }
@@ -123,7 +135,8 @@ datajud_coletar_processos <- function(
   coletar_processos_tribunais(
     tribunais, diretorio, consulta, consulta_hash,
     limite_registros, limite_paginas, pausa, retomar,
-    cliente = resolver_cliente_datajud(cliente), progresso = progresso
+    cliente = resolver_cliente_datajud(cliente), progresso = progresso,
+    max_active = min(max_active, length(tribunais))
   )
 }
 
@@ -142,7 +155,7 @@ selecionar_tribunais_coleta <- function(tribunal) {
 coletar_processos_tribunais <- function(tribunais, diretorio, consulta,
                                        consulta_hash, limite_registros,
                                        limite_paginas, pausa, retomar, cliente,
-                                       progresso) {
+                                       progresso, max_active) {
   diretorio <- preparar_diretorio_coleta(diretorio)
   manifesto_raiz <- file.path(diretorio, NOME_MANIFESTO_COLETA_DATAJUD)
   if (file.exists(manifesto_raiz) ||
@@ -166,17 +179,24 @@ coletar_processos_tribunais <- function(tribunais, diretorio, consulta,
 
   # O cliente é compartilhado e só é resolvido quando uma pesquisa é necessária.
   coletas <- stats::setNames(vector("list", length(tribunais)), tribunais)
-  for (indice in seq_along(tribunais)) {
-    sigla <- tribunais[[indice]]
-    resultado <- tryCatch(
-      coletar_processos_tribunal(
-        sigla, file.path(diretorio, sigla), consulta, consulta_hash,
-        limite_registros, limite_paginas, pausa, retomar,
-        cliente = cliente, progresso = progresso, indice = indice
-      ),
-      datajud_erro_coleta_interrompida = function(cnd) NULL
+  if (max_active > 1L) {
+    coletas <- coletar_em_paralelo(
+      coletas, diretorio, consulta, consulta_hash, limite_registros,
+      limite_paginas, pausa, retomar, cliente, progresso, max_active
     )
-    coletas[indice] <- list(resultado)
+  } else {
+    for (indice in seq_along(tribunais)) {
+      sigla <- tribunais[[indice]]
+      resultado <- tryCatch(
+        coletar_processos_tribunal(
+          sigla, file.path(diretorio, sigla), consulta, consulta_hash,
+          limite_registros, limite_paginas, pausa, retomar,
+          cliente = cliente, progresso = progresso, indice = indice
+        ),
+        datajud_erro_coleta_interrompida = function(cnd) NULL
+      )
+      coletas[indice] <- list(resultado)
+    }
   }
 
   falhas <- vapply(coletas, is.null, logical(1))
@@ -196,8 +216,9 @@ coletar_processos_tribunais <- function(tribunais, diretorio, consulta,
 coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
                                       consulta_hash, limite_registros,
                                       limite_paginas, pausa, retomar, cliente,
-                                      progresso, indice = 1L) {
-  pausa_inicial <- indice > 1L
+                                      progresso, indice = 1L,
+                                      preparar = FALSE, evento = NULL,
+                                      endpoint = aux_retorna_endpoint(tribunal)) {
   if (!is.null(progresso)) {
     cli::cli_h2("[{indice}/{progresso$total}] {.strong {tribunal}}")
   }
@@ -302,6 +323,8 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
     return(concluir(manifesto))
   }
 
+  if (preparar) return(NULL)
+  if (!is.null(evento)) evento("inicio", manifesto$contagens$registros)
   force(cliente)
   ids_pagina_anterior <- ids_ultima_pagina_coleta(manifesto, diretorio)
   repeat {
@@ -311,7 +334,7 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
     if (!is.null(cursor_utilizado)) {
       consulta_pagina$search_after <- I(cursor_utilizado)
     }
-    if (pausa_inicial || manifesto$contagens$requisicoes > 0L ||
+    if (manifesto$contagens$requisicoes > 0L ||
         manifesto$contagens$paginas > 0L) {
       if (!is.null(progresso) && pausa >= 1) {
         cli::cli_alert_info("Aguardando {pausa} s antes da pr\u00F3xima consulta...")
@@ -323,20 +346,20 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
       cli::cli_alert_info("{.subtle {hora}}  {tribunal}  |  Buscando p\u00E1gina {.strong {numero}}...")
     }
 
-    pausa_inicial <- FALSE
     manifesto$estado <- "em_andamento"
     manifesto$falha <- NULL
     manifesto$pagina_em_processamento <- numero
     manifesto$atualizado_em <- agora_coleta_datajud()
     salvar_manifesto_coleta(manifesto, caminho_manifesto)
 
+    if (!is.null(evento)) evento("busca", numero)
     tentativa <- tryCatch(
       executar_pesquisa_datajud(
         tribunal = tribunal,
         consulta = consulta_pagina,
         cliente = cliente,
         pagina = numero,
-        coleta = TRUE
+        coleta = TRUE, endpoint = endpoint
       ),
       error = identity
     )
@@ -430,6 +453,7 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
     if (!is.null(progresso)) {
       cli::cli_alert_info("Recebidos: {length(resultado$hits)}  |  Gravando {quantidade} em disco...")
     }
+    if (!is.null(evento)) evento("grava", quantidade)
     checksum <- tryCatch(
       escrever_pagina_ndjson(hits, caminho_pagina, resultado$corpo_http),
       error = identity
@@ -482,6 +506,9 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
     } else {
       salvar_manifesto_coleta(manifesto, caminho_manifesto)
     }
+    if (!is.null(evento)) evento("pagina", list(
+      registros = manifesto$contagens$registros, pagina = pagina
+    ))
     progresso_pagina_coleta(progresso, manifesto, pagina)
     if (manifesto$estado != "em_andamento") return(concluir(manifesto))
     ids_pagina_anterior <- ids_pagina_atual

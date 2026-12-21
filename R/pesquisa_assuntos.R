@@ -8,8 +8,8 @@ validar_tribunal_pesquisa <- function(tribunal) {
 }
 
 executar_pesquisa_datajud <- function(tribunal, consulta, cliente,
-                                      pagina = NULL, coleta = FALSE) {
-  endpoint <- aux_retorna_endpoint(tribunal)
+                                      pagina = NULL, coleta = FALSE,
+                                      endpoint = aux_retorna_endpoint(tribunal)) {
   resposta <- requisitar_api_datajud(cliente, endpoint, consulta)
 
   resultado <- novo_datajud_resultado(

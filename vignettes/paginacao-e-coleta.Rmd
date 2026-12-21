@@ -54,7 +54,12 @@ podem alterar os resultados entre requisições.
 
 Para volumes maiores, `datajud_coletar_processos()` grava uma página por arquivo
 NDJSON, com um hit JSON por linha, e um manifesto. Mantém no máximo uma página de
-hits em memória e percorre todas as páginas disponíveis por padrão.
+hits em memória por tribunal ativo e percorre todas as páginas disponíveis.
+Por padrão, quatro sessões R consultam tribunais simultaneamente e cada vaga
+liberada recebe o próximo tribunal pendente. Cada sessão usa memória própria.
+Use `max_active = 1L` para executar em série. A pausa é aplicada entre páginas
+do mesmo tribunal. O console mostra o andamento e o resumo da execução.
+O retorno mantém a ordem das siglas mesmo quando as respostas chegam fora de ordem.
 Omitir `tribunal` seleciona todos os tribunais de `datajud_listar_tribunais()`.
 
 ```{r coletar-rede, eval=FALSE}

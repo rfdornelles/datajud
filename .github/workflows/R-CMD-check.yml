@@ -27,8 +27,9 @@ jobs:
           biblioteca <- tempfile()
           dir.create(biblioteca)
           install.packages(".", lib = biblioteca, repos = NULL, type = "source")
-          library(datajud, lib.loc = biblioteca)
-          testthat::test_dir("tests/testthat", filter = "^coleta-ndjson$", load_package = "none")
+          .libPaths(c(biblioteca, .libPaths()))
+          library(datajud)
+          testthat::test_dir("tests/testthat", filter = "^coleta-(ndjson|paralela)$", load_package = "none")
 
   check:
     name: R 4.2

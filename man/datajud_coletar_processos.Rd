@@ -17,6 +17,7 @@ datajud_coletar_processos(
   retomar = TRUE,
   exigir_todos_assuntos = FALSE,
   verboso = TRUE,
+  max_active = 4L,
   cliente = NULL
 )
 }
@@ -42,7 +43,7 @@ O padrão \code{Inf} permite coletar todos os registros disponíveis.}
 \item{limite_paginas}{Máximo acumulado de páginas com dados por tribunal.
 O padrão \code{Inf} permite percorrer todas as páginas disponíveis.}
 
-\item{pausa}{Segundos entre requisições consecutivas, entre 0 e 60.}
+\item{pausa}{Segundos entre páginas do mesmo tribunal, entre 0 e 60.}
 
 \item{retomar}{Se \code{TRUE}, retoma uma coleta compatível existente. Se
 \code{FALSE}, exige que ainda não exista manifesto no diretório.}
@@ -53,6 +54,11 @@ por padrão, qualquer assunto satisfaz o filtro.}
 \item{verboso}{Se \code{TRUE} (padrão), exibe no console o andamento por
 tribunal e página, as falhas e o resumo de processos novos e existentes.
 Use \code{FALSE} para suprimir as mensagens de progresso.}
+
+\item{max_active}{Número máximo de tribunais simultâneos (padrão 4).
+Use 1 para executar em série. Cada tribunal pagina em ordem e aplica
+\code{pausa} entre suas próprias consultas. Cada sessão paralela consome
+memória para uma página e os metadados da coleta.}
 
 \item{cliente}{Objeto opcional criado por \code{\link[=datajud_cliente]{datajud_cliente()}}. Quando \code{NULL},
 um cliente transitório é criado automaticamente.}
@@ -65,7 +71,7 @@ com um objeto \code{datajud_coleta} por tribunal. Os hits permanecem em disco.
 \description{
 Executa a pesquisa página a página e grava cada página concluída em um
 arquivo NDJSON independente. A função mantém no máximo uma página de hits
-em memória e retorna somente caminhos e metadados. Por padrão, percorre
+em memória por tribunal ativo e retorna somente caminhos e metadados. Por padrão, percorre
 todos os tribunais disponíveis até esgotar os resultados de cada um.
 As páginas concluídas permanecem disponíveis após falhas e a coleta pode
 ser retomada com os mesmos filtros e o mesmo diretório.

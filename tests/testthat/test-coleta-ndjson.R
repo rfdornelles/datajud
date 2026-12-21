@@ -250,7 +250,7 @@ test_that("omitir tribunal coleta todos os endpoints com um cliente", {
   )
 
   coletas <- datajud::datajud_coletar_processos(
-    diretorio = diretorio, assunto_codigo = c(899, 900, 4829), pausa = 0
+    diretorio = diretorio, assunto_codigo = c(899, 900, 4829), pausa = 0, max_active = 1L
   )
 
   expect_named(coletas, siglas)
@@ -293,7 +293,7 @@ test_that("tribunais têm cursores independentes e retomam após falha", {
 
   expect_error(
     datajud::datajud_coletar_processos(
-      c("TRF01", "TRF1", "TJSP"), diretorio, assunto_codigo = 899,
+      c("TRF01", "TRF1", "TJSP"), diretorio, assunto_codigo = 899, max_active = 1L,
       size = 1, pausa = 0, cliente = cliente
     ),
     "TRF1", class = "datajud_erro_coleta_interrompida"
@@ -313,7 +313,7 @@ test_that("tribunais têm cursores independentes e retomam após falha", {
     .package = "datajud"
   )
   retomadas <- datajud::datajud_coletar_processos(
-    c("TRF1", "TJSP"), diretorio, assunto_codigo = 899,
+    c("TRF1", "TJSP"), diretorio, assunto_codigo = 899, max_active = 1L,
     size = 1, pausa = 0, cliente = cliente
   )
 
@@ -996,7 +996,7 @@ test_that("progresso distingue falhas, retomada e processos já gravados", {
   )
   coletar <- function(verboso = TRUE) {
     datajud::datajud_coletar_processos(
-      c("TRF1", "TJSP"), diretorio, assunto_codigo = 899,
+      c("TRF1", "TJSP"), diretorio, assunto_codigo = 899, max_active = 1L,
       size = 1, pausa = 0, cliente = cliente, verboso = verboso
     )
   }

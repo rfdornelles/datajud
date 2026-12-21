@@ -12,6 +12,7 @@ Roxygen: list(markdown = TRUE)
 URL: https://github.com/rfdornelles/datajud
 BugReports: https://github.com/rfdornelles/datajud/issues
 Imports: 
+    callr (>= 3.7.0),
     cli,
     dplyr,
     glue,
@@ -33,6 +34,8 @@ Config/roxygen2/version: 8.0.0
 Suggests:
     covr,
     knitr,
+    pkgload,
+    processx,
     rmarkdown,
     testthat (>= 3.0.0),
     withr
