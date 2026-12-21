@@ -170,6 +170,10 @@ até esgotar os resultados. Por padrão, percorre todos os tribunais de
 `datajud_listar_tribunais()` e mantém uma coleta independente por sigla.
 O retorno contém os caminhos e metadados, e os hits permanecem em disco.
 
+Por padrão, o console mostra cada consulta, as páginas gravadas e as falhas
+por tribunal. O resumo separa processos novos dos já encontrados em disco.
+Use `verboso = FALSE` para desativar as mensagens de progresso.
+
 ```{r, eval = FALSE}
 coletas <- datajud_coletar_processos(
   diretorio = "dados/assuntos",

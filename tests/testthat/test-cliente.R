@@ -38,3 +38,23 @@ test_that("leitores retornam valores sem criar objetos globais", {
   depois <- ls(envir = .GlobalEnv, all.names = TRUE)
   expect_identical(depois, antes)
 })
+
+test_that("coleta usa 180 segundos por padrão e respeita o timeout explícito", {
+  withr::local_envvar(DATAJUD_API_KEY = chave_publica_teste())
+  tempos <- numeric()
+  httr2::local_mocked_responses(function(req) {
+    tempos <<- c(tempos, req$options$timeout_ms)
+    httr2::response(
+      status_code = 200L,
+      headers = list("content-type" = "application/json"),
+      body = charToRaw('{"hits":{"total":{"value":0,"relation":"eq"},"hits":[]}}')
+    )
+  })
+  for (cliente in list(NULL, datajud::datajud_cliente(timeout = 45))) {
+    datajud::datajud_coletar_processos(
+      "TJSP", withr::local_tempdir(), assunto_codigo = 899,
+      verboso = FALSE, cliente = cliente
+    )
+  }
+  expect_equal(tempos, c(180000, 45000))
+})
