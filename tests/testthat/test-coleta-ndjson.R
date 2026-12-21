@@ -975,3 +975,60 @@ test_that("backup do manifesto é restaurado antes da retomada", {
   expect_identical(retomada$metadados$estado, "completa")
   expect_identical(chamadas, 1L)
 })
+
+test_that("progresso distingue falhas, retomada e processos já gravados", {
+  diretorio <- withr::local_tempdir()
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  withr::local_options(list(cli.num_colors = 1L, cli.width = 120L))
+  primeira <- TRUE
+  testthat::local_mocked_bindings(
+    requisitar_api_datajud = function(cliente, endpoint, query) {
+      if (endpoint == datajud::aux_retorna_endpoint("TRF1")) {
+        if (is.null(query$search_after)) {
+          return(resposta_coleta_ndjson("a", list(list(1000, "a")), 2L, "gte"))
+        }
+        if (primeira) stop("falha simulada ", cliente$api_key)
+        return(resposta_coleta_ndjson("b", list(list(1001, "b")), 2L))
+      }
+      resposta_coleta_ndjson("c", list(list(1002, "c")))
+    },
+    .package = "datajud"
+  )
+  coletar <- function(verboso = TRUE) {
+    datajud::datajud_coletar_processos(
+      c("TRF1", "TJSP"), diretorio, assunto_codigo = 899,
+      size = 1, pausa = 0, cliente = cliente, verboso = verboso
+    )
+  }
+  mensagens <- function(expr) {
+    paste(utils::capture.output(invisible(force(expr)), type = "message"), collapse = " ")
+  }
+  log <- mensagens(tryCatch(coletar(), datajud_erro_coleta_interrompida = identity))
+  expect_match(log, "Buscando página 1.*pelo menos 2.*TRF1 falhou na página 2")
+  expect_match(log, "falha simulada.*TJSP concluído.*Falhas: 1")
+  expect_match(log, "Processos novos: 2.*Total: 2")
+  expect_false(grepl(cliente$api_key, log, fixed = TRUE))
+
+  primeira <- FALSE
+  log <- mensagens(coletar())
+  expect_match(log, "Retomada.*Buscando página 2.*2 de 2.*100%")
+  expect_match(log, "já completa em disco.*Concluídos: 2")
+  expect_match(log, "Processos novos: 1.*Já existentes: 2.*Total: 3")
+  expect_silent(coletar(FALSE))
+  expect_error(coletar(NA), "verboso")
+})
+
+test_that("a antiga posição do cliente segue válida na coleta", {
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  testthat::local_mocked_bindings(
+    requisitar_api_datajud = function(cliente, endpoint, query) {
+      expect_identical(cliente$api_key, chave_publica_teste())
+      resposta_coleta_ndjson("a", list(list(1000, "a")))
+    },
+    .package = "datajud"
+  )
+  resultado <- suppressMessages(datajud::datajud_coletar_processos(
+    "TJSP", withr::local_tempdir(), 899, NULL, NULL, 1, Inf, Inf, 0, TRUE, FALSE, cliente
+  ))
+  expect_equal(resultado$metadados$registros, 1)
+})

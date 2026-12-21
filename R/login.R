@@ -81,10 +81,11 @@ obter_chave_publica_cnj <- function(
 #' @param email E-mail opcional para identificação no User-Agent. Quando omitido,
 #'   usa `DATAJUD_EMAIL`.
 #' @param timeout Tempo máximo de espera de cada requisição, em segundos.
+#'   O padrão é 180 segundos (3 minutos).
 #' @param max_tentativas Número máximo de tentativas reservado ao cliente HTTP.
 #' @return Um objeto da classe `datajud_cliente`.
 #' @export
-datajud_cliente <- function(api_key = NULL, email = NULL, timeout = 30,
+datajud_cliente <- function(api_key = NULL, email = NULL, timeout = 180,
                             max_tentativas = 3) {
   chave <- if (is.null(api_key)) Sys.getenv("DATAJUD_API_KEY", unset = "") else api_key
   chave_ausente <- is.character(chave) && length(chave) == 1L &&

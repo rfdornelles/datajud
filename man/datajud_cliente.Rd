@@ -4,7 +4,12 @@
 \alias{datajud_cliente}
 \title{Cria um cliente explícito para a API do Datajud}
 \usage{
-datajud_cliente(api_key = NULL, email = NULL, timeout = 30, max_tentativas = 3)
+datajud_cliente(
+  api_key = NULL,
+  email = NULL,
+  timeout = 180,
+  max_tentativas = 3
+)
 }
 \arguments{
 \item{api_key}{Chave pública da API. Quando omitida, usa \code{DATAJUD_API_KEY},
@@ -14,7 +19,8 @@ no pacote.}
 \item{email}{E-mail opcional para identificação no User-Agent. Quando omitido,
 usa \code{DATAJUD_EMAIL}.}
 
-\item{timeout}{Tempo máximo de espera de cada requisição, em segundos.}
+\item{timeout}{Tempo máximo de espera de cada requisição, em segundos.
+O padrão é 180 segundos (3 minutos).}
 
 \item{max_tentativas}{Número máximo de tentativas reservado ao cliente HTTP.}
 }
