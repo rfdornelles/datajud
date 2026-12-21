@@ -39,7 +39,8 @@ refere-se ao valor dentro do objeto ou a cada linha da tabela, não ao total rem
   uma linha por associação entre processo e assunto.
 - `movimentos`: uma linha por movimento, após remoção de linhas duplicadas;
   apenas o primeiro complemento tabelado e o primeiro órgão são extraídos.
-- `coleta`: lista S3 com caminhos e metadados, sem hits materializados.
+- `coleta`: lista S3 com caminhos e metadados, sem hits materializados. A
+  coleta de vários tribunais retorna uma lista desses objetos nomeada por sigla.
 - `pagina`, `manifesto`, `limites`, `contagens` e `falha`: estruturas da coleta.
 - `tpu`: esquema compartilhado por assuntos, classes e buscas locais.
 

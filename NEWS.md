@@ -1,5 +1,15 @@
 # datajud 0.1.0
 
+* `datajud_coletar_processos()` percorre todos os tribunais do catálogo quando
+  `tribunal` é omitido e aceita vetores de siglas. Cada tribunal tem um
+  manifesto próprio e as coletas são retornadas em uma lista nomeada.
+  `datajud_abrir_coleta()` também reabre o diretório pai. Uma única sigla
+  mantém o layout e o retorno individuais existentes.
+* Os limites padrão de `datajud_coletar_processos()` passam de 10.000 registros
+  e 100 páginas para `Inf`. Coletas limitadas anteriormente podem ser retomadas
+  omitindo os limites. Para obter o comportamento anterior, informe
+  `limite_registros = 10000` e `limite_paginas = 100` junto da sigla desejada.
+
 * Atualiza a cópia de contingência da chave pública conforme a Wiki do CNJ
   consultada em 21/12/2026.
 

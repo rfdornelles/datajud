@@ -30,6 +30,11 @@ tibbles sem alterar o protocolo de download.
 - arquivos iniciados por `.pagina-` ou `.manifesto-`: temporários, nunca são
   considerados páginas válidas.
 
+Uma coleta de vários tribunais usa subdiretórios nomeados pela sigla do tribunal.
+Cada subdiretório contém os arquivos deste esquema e possui cursor e manifesto
+independentes. O diretório pai permite reabrir as coletas existentes como lista
+nomeada por sigla.
+
 Uma página só passa a existir depois que seu temporário é fechado e renomeado.
 Se o processo for interrompido entre essa renomeação e a atualização do
 manifesto, a próxima execução reconcilia a única página órfã sequencial antes
@@ -57,6 +62,13 @@ O manifesto contém:
 
 Os estados possíveis são `em_andamento`, `parcial`, `completa`,
 `limite_registros` e `limite_paginas`.
+
+Os campos `limites.registros` e `limites.paginas` são gravados como `null`
+quando o respectivo argumento é `Inf`. Esse é o padrão, que permite concluir
+a coleta ao esgotar os resultados da API. Valores numéricos positivos
+representam limites acumulados opcionais por tribunal. Manifestos existentes
+com valores finitos continuam compatíveis com o esquema 1 e podem ser
+retomados com os limites atuais da chamada.
 
 ## Compatibilidade e integridade
 

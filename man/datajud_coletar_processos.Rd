@@ -5,14 +5,14 @@
 \title{Coletar processos incrementalmente em arquivos NDJSON}
 \usage{
 datajud_coletar_processos(
-  tribunal,
+  tribunal = NULL,
   diretorio,
   assunto_codigo = NULL,
   classe_codigo = NULL,
   orgao_codigo = NULL,
   size = 100L,
-  limite_registros = 10000L,
-  limite_paginas = 100L,
+  limite_registros = Inf,
+  limite_paginas = Inf,
   pausa = 0.1,
   retomar = TRUE,
   exigir_todos_assuntos = FALSE,
@@ -20,9 +20,11 @@ datajud_coletar_processos(
 )
 }
 \arguments{
-\item{tribunal}{Sigla do tribunal a consultar.}
+\item{tribunal}{Uma ou mais siglas de tribunal. \code{NULL} (padrão) ou
+\code{"todos"} seleciona todos os tribunais de \code{\link[=datajud_listar_tribunais]{datajud_listar_tribunais()}}.}
 
-\item{diretorio}{Diretório obrigatório e exclusivo da coleta.}
+\item{diretorio}{Diretório obrigatório da coleta. Para vários tribunais,
+contém um subdiretório exclusivo por sigla.}
 
 \item{assunto_codigo}{Vetor opcional de códigos de assunto.}
 
@@ -33,9 +35,11 @@ datajud_coletar_processos(
 \item{size}{Quantidade de resultados solicitada por página, entre 1 e
 10.000.}
 
-\item{limite_registros}{Máximo de registros a gravar. O padrão é 10.000.}
+\item{limite_registros}{Máximo acumulado de registros por tribunal.
+O padrão \code{Inf} permite coletar todos os registros disponíveis.}
 
-\item{limite_paginas}{Máximo de páginas com dados a gravar. O padrão é 100.}
+\item{limite_paginas}{Máximo acumulado de páginas com dados por tribunal.
+O padrão \code{Inf} permite percorrer todas as páginas disponíveis.}
 
 \item{pausa}{Segundos entre requisições consecutivas, entre 0 e 60.}
 
@@ -49,24 +53,35 @@ por padrão, qualquer assunto satisfaz o filtro.}
 um cliente transitório é criado automaticamente.}
 }
 \value{
-Objeto \code{datajud_coleta} com caminhos e metadados, sem carregar hits.
+Para uma única sigla, objeto \code{datajud_coleta} com caminhos e
+metadados. Para vários tribunais ou \code{"todos"}, uma lista nomeada pela sigla
+com um objeto \code{datajud_coleta} por tribunal. Os hits permanecem em disco.
 }
 \description{
 Executa a pesquisa página a página e grava cada página concluída em um
 arquivo NDJSON independente. A função mantém no máximo uma página de hits
-em memória e retorna somente caminhos e metadados. Se uma requisição falhar,
-as páginas anteriores permanecem disponíveis e a coleta pode ser retomada
-com os mesmos filtros e o mesmo diretório.
+em memória e retorna somente caminhos e metadados. Por padrão, percorre
+todos os tribunais disponíveis até esgotar os resultados de cada um.
+As páginas concluídas permanecem disponíveis após falhas e a coleta pode
+ser retomada com os mesmos filtros e o mesmo diretório.
+}
+\details{
+Na coleta de vários tribunais, cada tribunal possui seu próprio
+manifesto e cursor. Se uma coleta for interrompida durante a paginação,
+a função tenta os demais tribunais e informa as interrupções ao final.
+Repita a chamada para retomar as coletas incompletas. Os limites finitos,
+quando informados, são aplicados a cada tribunal individualmente.
 }
 \examples{
 \dontrun{
-coleta <- datajud_coletar_processos(
-  tribunal = "TJSP",
-  diretorio = "coleta-tjsp-899",
-  assunto_codigo = 899,
-  limite_registros = 1000,
-  limite_paginas = 20
+coletas <- datajud_coletar_processos(
+  diretorio = "dados/assuntos",
+  assunto_codigo = c(899, 900, 4829)
 )
+coletas$TJSP$arquivos
+
+coleta <- datajud_coletar_processos("TJSP",
+  diretorio = "coleta-tjsp-899", assunto_codigo = 899)
 coleta$arquivos
 }
 }

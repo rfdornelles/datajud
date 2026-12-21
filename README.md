@@ -158,39 +158,45 @@ duplicação. Também é possível continuar manualmente passando
 
 ### Coleta incremental em disco
 
-Para volumes maiores, `datajud_coletar_processos()` exige um diretório
-exclusivo e grava uma página por vez. O retorno contém os caminhos e
-metadados, mas não mantém todos os hits na memória.
+Para volumes maiores, `datajud_coletar_processos()` grava uma página por vez
+até esgotar os resultados. Por padrão, percorre todos os tribunais de
+`datajud_listar_tribunais()` e mantém uma coleta independente por sigla.
+O retorno contém os caminhos e metadados, e os hits permanecem em disco.
 
 ``` r
-coleta <- datajud_coletar_processos(
-  tribunal = "TJSP",
-  diretorio = "dados/tjsp-assunto-899",
-  assunto_codigo = 899,
+coletas <- datajud_coletar_processos(
+  diretorio = "dados/assuntos",
+  assunto_codigo = c(899, 900, 4829),
   size = 500,
-  limite_registros = 10000,
-  limite_paginas = 100,
   pausa = 0.5
 )
 
-coleta$arquivos
-coleta$manifesto
+coletas$TJSP$arquivos
+coletas$TJSP$manifesto
 
 # Em uma nova sessão, reabra somente o manifesto e os metadados:
-coleta <- datajud_abrir_coleta("dados/tjsp-assunto-899")
+coletas <- datajud_abrir_coleta("dados/assuntos")
 
 # Somente este arquivo NDJSON é materializado:
-pagina_1 <- datajud_ler_pagina(coleta, 1)
+pagina_1 <- datajud_ler_pagina(coletas$TJSP, 1)
 processos_1 <- datajud_ler_processo(pagina_1)
 ```
+
+Informe `tribunal = c("TJSP", "TJRJ")` para selecionar alguns tribunais.
+Uma única sigla mantém o retorno `datajud_coleta` e grava diretamente no
+diretório informado. Para vários tribunais, o retorno é uma lista nomeada
+por sigla e cada subdiretório tem seu próprio manifesto e cursor.
+Os argumentos `limite_registros` e `limite_paginas` têm padrão `Inf`.
+Quando fornecidos como inteiros positivos, limitam a coleta de cada tribunal.
 
 Cada página concluída é gravada primeiro em um arquivo temporário e
 depois renomeada atomicamente. O manifesto registra a consulta
 sanitizada, o hash da consulta, os cursores, as contagens e o checksum
 MD5 de cada arquivo. Se uma requisição falhar, execute novamente a mesma
 chamada e o mesmo diretório para continuar depois da última página
-válida. Consultas incompatíveis e arquivos alterados são rejeitados, sem
-sobrescrever a coleta existente.
+válida. Em coletas de vários tribunais, a função tenta os demais quando uma
+paginação é interrompida e informa as falhas ao final. Consultas incompatíveis
+e arquivos alterados são rejeitados, sem sobrescrever a coleta existente.
 
 As atualizações do manifesto também usam troca por renomeação no mesmo
 diretório, com um backup transitório restaurável, em vez de copiar

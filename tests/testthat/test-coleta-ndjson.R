@@ -88,6 +88,14 @@ test_that("coleta completa grava NDJSON atômico e retorna apenas caminhos", {
   )
   expect_identical(chamadas, 1L)
   expect_identical(repetida$arquivos, coleta$arquivos)
+  expect_error(
+    datajud::datajud_coletar_processos(
+      diretorio = diretorio, assunto_codigo = 899, size = 2,
+      pausa = 0, cliente = cliente
+    ),
+    "coleta individual", class = "datajud_erro_coleta_incompativel"
+  )
+  expect_identical(chamadas, 1L)
 })
 
 test_that("página vazia conclui sem criar arquivo de dados", {
@@ -115,6 +123,148 @@ test_that("página vazia conclui sem criar arquivo de dados", {
   expect_identical(manifesto$motivo_termino, "pagina_vazia")
   expect_identical(manifesto$pagina_terminal_vazia, 1L)
   expect_true("proximo_cursor" %in% names(manifesto))
+})
+
+test_that("coleta padrão ultrapassa 10 mil registros e 100 páginas", {
+  diretorio <- withr::local_tempdir()
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  chamadas <- 0L
+  testthat::local_mocked_bindings(
+    requisitar_api_datajud = function(cliente, endpoint, query) {
+      chamadas <<- chamadas + 1L
+      inicio <- (chamadas - 1L) * query$size + 1L
+      if (inicio > 10001L) {
+        return(resposta_coleta_ndjson(character(), list(), 10000L, "gte"))
+      }
+      indices <- seq.int(inicio, min(inicio + query$size - 1L, 10001L))
+      ids <- paste0("id-", indices)
+      resposta_coleta_ndjson(ids, Map(list, indices, ids), 10000L, "gte")
+    },
+    .package = "datajud"
+  )
+
+  coleta <- datajud::datajud_coletar_processos(
+    "TJSP", diretorio, assunto_codigo = 899, pausa = 0, cliente = cliente
+  )
+  manifesto <- ler_manifesto_teste(diretorio)
+
+  expect_identical(coleta$metadados$estado, "completa")
+  expect_identical(coleta$metadados$registros, 10001L)
+  expect_identical(coleta$metadados$paginas, 101L)
+  expect_identical(chamadas, 102L)
+  expect_identical(manifesto$motivo_termino, "pagina_vazia")
+  expect_identical(manifesto$pagina_terminal_vazia, 102L)
+  expect_named(manifesto$limites, c("registros", "paginas", "pausa_segundos"))
+  expect_null(manifesto$limites$registros)
+  expect_null(manifesto$limites$paginas)
+  expect_identical(datajud::datajud_abrir_coleta(diretorio)$metadados$registros, 10001L)
+})
+
+test_that("omitir tribunal coleta todos os endpoints com um cliente", {
+  diretorio <- withr::local_tempdir()
+  catalogo <- datajud::datajud_listar_tribunais()
+  siglas <- toupper(catalogo$sigla)
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  chamadas_cliente <- 0L
+  endpoints <- character()
+  testthat::local_mocked_bindings(
+    datajud_cliente = function(...) {
+      chamadas_cliente <<- chamadas_cliente + 1L
+      cliente
+    },
+    requisitar_api_datajud = function(cliente, endpoint, query) {
+      endpoints <<- c(endpoints, endpoint)
+      resposta_coleta_ndjson(character(), list(), 0L)
+    },
+    .package = "datajud"
+  )
+
+  coletas <- datajud::datajud_coletar_processos(
+    diretorio = diretorio, assunto_codigo = c(899, 900, 4829), pausa = 0
+  )
+
+  expect_named(coletas, siglas)
+  expect_identical(endpoints, catalogo$url)
+  expect_identical(chamadas_cliente, 1L)
+  expect_true(all(vapply(coletas, inherits, logical(1), "datajud_coleta")))
+  expect_identical(unname(vapply(coletas, function(x) basename(x$diretorio),
+    character(1))), siglas)
+  expect_identical(coletas$TJSP$metadados$estado, "completa")
+  expect_named(datajud::datajud_abrir_coleta(diretorio), siglas)
+
+  repetidas <- datajud::datajud_coletar_processos(
+    "todos", diretorio, assunto_codigo = c(899, 900, 4829), pausa = 0
+  )
+  expect_named(repetidas, siglas)
+  expect_identical(endpoints, catalogo$url)
+  expect_identical(chamadas_cliente, 1L)
+})
+
+test_that("tribunais têm cursores independentes e retomam após falha", {
+  diretorio <- withr::local_tempdir()
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  endpoint_trf <- datajud::aux_retorna_endpoint("TRF1")
+  endpoint_tjsp <- datajud::aux_retorna_endpoint("TJSP")
+  endpoints <- character()
+  testthat::local_mocked_bindings(
+    requisitar_api_datajud = function(cliente, endpoint, query) {
+      endpoints <<- c(endpoints, endpoint)
+      if (identical(endpoint, endpoint_trf)) {
+        if (!is.null(query$search_after)) {
+          stop("falha simulada")
+        }
+        return(resposta_coleta_ndjson("id-1", list(list(1000, "id-1")), 2L, "gte"))
+      }
+      expect_null(query$search_after)
+      resposta_coleta_ndjson("id-1", list(list(1000, "id-1")), 1L)
+    },
+    .package = "datajud"
+  )
+
+  expect_error(
+    datajud::datajud_coletar_processos(
+      c("TRF01", "TRF1", "TJSP"), diretorio, assunto_codigo = 899,
+      size = 1, pausa = 0, cliente = cliente
+    ),
+    "TRF1", class = "datajud_erro_coleta_interrompida"
+  )
+  expect_identical(endpoints, c(endpoint_trf, endpoint_trf, endpoint_tjsp))
+  parciais <- datajud::datajud_abrir_coleta(diretorio)
+  expect_identical(parciais$TRF1$metadados$estado, "parcial")
+  expect_identical(parciais$TJSP$metadados$estado, "completa")
+  checksum <- parciais$TRF1$paginas[[1]]$checksum_md5
+
+  testthat::local_mocked_bindings(
+    requisitar_api_datajud = function(cliente, endpoint, query) {
+      endpoints <<- c(endpoints, endpoint)
+      expect_identical(unclass(query$search_after), list(1000L, "id-1"))
+      resposta_coleta_ndjson("id-2", list(list(1001, "id-2")), 2L)
+    },
+    .package = "datajud"
+  )
+  retomadas <- datajud::datajud_coletar_processos(
+    c("TRF1", "TJSP"), diretorio, assunto_codigo = 899,
+    size = 1, pausa = 0, cliente = cliente
+  )
+
+  expect_named(retomadas, c("TRF1", "TJSP"))
+  expect_identical(endpoints, c(endpoint_trf, endpoint_trf, endpoint_tjsp, endpoint_trf))
+  expect_identical(retomadas$TRF1$metadados$registros, 2L)
+  expect_identical(retomadas$TRF1$metadados$estado, "completa")
+  expect_identical(retomadas$TRF1$paginas[[1]]$checksum_md5, checksum)
+  expect_identical(retomadas$TJSP$metadados$registros, 1L)
+})
+
+test_that("contagem acumulada pode ultrapassar o máximo do tipo integer", {
+  manifesto <- list(
+    paginas = rep(list(list(registros = 10000L)), 214749L),
+    contagens = list()
+  )
+  resumo <- datajud:::atualizar_contagens_manifesto(manifesto)
+  expect_equal(resumo$contagens$registros, 2147490000)
+  numero <- .Machine$integer.max + 1
+  expect_identical(datajud:::nome_arquivo_pagina(numero), "pagina-2147483648.ndjson")
+  expect_identical(datajud:::validar_numero_pagina_coleta(numero, numero), numero)
 })
 
 test_that("limite de registros não grava hits além do solicitado", {
@@ -159,12 +309,15 @@ test_that("limite de registros não grava hits além do solicitado", {
     assunto_codigo = 899,
     size = 3,
     limite_registros = 2,
+    limite_paginas = 100,
     pausa = 0.25,
     cliente = cliente
   )
   expect_identical(limitada$metadados$estado, "limite_registros")
   expect_length(readLines(limitada$arquivos[[1]], warn = FALSE), 2L)
   manifesto_limitado <- ler_manifesto_teste(diretorio)
+  expect_identical(manifesto_limitado$limites$registros, 2L)
+  expect_identical(manifesto_limitado$limites$paginas, 100L)
   expect_identical(
     manifesto_limitado$proximo_cursor,
     list(1001L, "id-2")
@@ -175,7 +328,6 @@ test_that("limite de registros não grava hits além do solicitado", {
     diretorio,
     assunto_codigo = 899,
     size = 3,
-    limite_registros = 4,
     pausa = 0.25,
     cliente = cliente
   )
@@ -187,6 +339,8 @@ test_that("limite de registros não grava hits além do solicitado", {
   )
   expect_identical(concluida$metadados$estado, "completa")
   expect_identical(concluida$metadados$registros, 4L)
+  expect_null(ler_manifesto_teste(diretorio)$limites$registros)
+  expect_null(ler_manifesto_teste(diretorio)$limites$paginas)
   expect_identical(basename(concluida$arquivos), c(
     "pagina-000001.ndjson",
     "pagina-000002.ndjson"
@@ -458,7 +612,6 @@ test_that("página órfã atômica é reconciliada antes da retomada", {
     diretorio,
     assunto_codigo = 899,
     size = 1,
-    limite_paginas = 3,
     pausa = 0,
     cliente = cliente
   )
@@ -467,6 +620,7 @@ test_that("página órfã atômica é reconciliada antes da retomada", {
   expect_identical(coleta$metadados$estado, "completa")
   expect_identical(coleta$metadados$registros, 2L)
   expect_identical(coleta$metadados$requisicoes, 3L)
+  expect_null(manifesto$limites$paginas)
   expect_true(manifesto$paginas[[2]]$recuperada)
   expect_identical(
     unclass(consultas[[1]]$search_after),
@@ -508,9 +662,21 @@ test_that("coleta valida diretório, limites, retomada e manifesto", {
   expect_error(
     datajud::datajud_coletar_processos(
       "TJSP", tempfile(), assunto_codigo = 899,
-      limite_paginas = Inf, cliente = cliente
+      limite_paginas = -Inf, cliente = cliente
     ),
     "limite_paginas"
+  )
+  expect_error(
+    datajud::datajud_coletar_processos(
+      c("todos", "TJSP"), tempfile(), assunto_codigo = 899, cliente = cliente
+    ),
+    "deve ser informado sozinho"
+  )
+  expect_error(
+    datajud::datajud_coletar_processos(
+      c("TJSP", "INEXISTENTE"), tempfile(), assunto_codigo = 899, cliente = cliente
+    ),
+    "Tribunal não encontrado"
   )
   expect_error(
     datajud::datajud_coletar_processos(

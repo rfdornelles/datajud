@@ -18,16 +18,15 @@ validar_limite_coleta <- function(valor, argumento) {
     !is.complex(valor) &&
     !is.object(valor) &&
     length(valor) == 1L &&
-    is.finite(valor) &&
+    !is.na(valor) &&
     valor >= 1 &&
-    valor <= .Machine$integer.max &&
     valor == floor(valor)
   if (!valido) {
     cli::cli_abort(
-      "{.arg {argumento}} deve ser um inteiro positivo."
+      "{.arg {argumento}} deve ser um inteiro positivo ou {.val Inf}."
     )
   }
-  as.integer(valor)
+  if (valor <= .Machine$integer.max) as.integer(valor) else as.numeric(valor)
 }
 
 validar_retomar_coleta <- function(retomar) {
@@ -220,8 +219,7 @@ validar_pagina_manifesto <- function(pagina, indice, diretorio,
       "datajud_erro_coleta_integridade"
     )
   }
-  if (!is.numeric(pagina$numero) || length(pagina$numero) != 1L ||
-      !identical(as.integer(pagina$numero), as.integer(indice))) {
+  if (!is.numeric(pagina$numero) || !isTRUE(pagina$numero == indice)) {
     abortar_coleta_datajud(
       "A numera\u00E7\u00E3o das p\u00E1ginas no manifesto n\u00E3o \u00E9 sequencial.",
       "datajud_erro_coleta_integridade"
@@ -347,8 +345,10 @@ validar_manifesto_coleta <- function(manifesto, diretorio, tribunal,
   paginas_registradas <- manifesto$contagens$paginas
   registros_registrados <- manifesto$contagens$registros
   requisicoes_registradas <- manifesto$contagens$requisicoes
-  if (!identical(as.integer(paginas_registradas), as.integer(length(paginas))) ||
-      !identical(as.integer(registros_registrados), as.integer(registros)) ||
+  if (!is.numeric(paginas_registradas) ||
+      !isTRUE(paginas_registradas == length(paginas)) ||
+      !is.numeric(registros_registrados) ||
+      !isTRUE(registros_registrados == registros) ||
       !is.numeric(requisicoes_registradas) ||
       length(requisicoes_registradas) != 1L ||
       !is.finite(requisicoes_registradas) ||

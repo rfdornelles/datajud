@@ -79,9 +79,9 @@ coleta,metadados,list,1,Resumo do manifesto; ver coleta_metadados.
 coleta_metadados,tribunal,character,1,Sigla do tribunal.
 coleta_metadados,versao_esquema,integer,1,"Versão do formato do manifesto, atualmente 1."
 coleta_metadados,estado,character,1,"em_andamento, parcial, completa, limite_registros ou limite_paginas."
-coleta_metadados,registros,integer,1,Número acumulado de hits gravados.
-coleta_metadados,paginas,integer,1,Número de arquivos de páginas gravados.
-coleta_metadados,requisicoes,integer,1,Requisições de pesquisa concluídas; não conta cada tentativa HTTP.
+coleta_metadados,registros,numeric,1,Número acumulado de hits gravados.
+coleta_metadados,paginas,numeric,1,Número de arquivos de páginas gravados.
+coleta_metadados,requisicoes,numeric,1,Requisições de pesquisa concluídas; não conta cada tentativa HTTP.
 coleta_metadados,proximo_cursor,list/NULL,0 ou 2 valores,Ponto de retomada; NULL quando esgotada ou ainda sem página.
 coleta_metadados,falha,list/NULL,0..1,"Última falha registrada, quando presente; ver falha."
 coleta_metadados,criado_em,character,1,Instante UTC ISO 8601 de criação.
@@ -112,13 +112,13 @@ manifesto,proximo_cursor,list/NULL,0 ou 2 valores,Ponto de retomada.
 manifesto,falha,list/NULL,opcional; 0..1,Ausente ou NULL se não houver falha; ver falha.
 manifesto,motivo_termino,character/NULL,opcional; 0..1,"total_informado, pagina_vazia, limite_registros ou limite_paginas."
 manifesto,pagina_terminal_vazia,numeric/NULL,opcional; 0..1,Ordinal da requisição vazia; não corresponde a um arquivo NDJSON.
-limites,registros,numeric,1,Máximo acumulado de registros.
-limites,paginas,numeric,1,Máximo acumulado de páginas com dados.
+limites,registros,numeric/NULL,0..1,Máximo acumulado de registros por tribunal. NULL indica ausência de limite.
+limites,paginas,numeric/NULL,0..1,Máximo acumulado de páginas com dados por tribunal. NULL indica ausência de limite.
 limites,pausa_segundos,numeric,1,Espera entre requisições consecutivas.
 contagens,registros,numeric,1,Total de hits gravados.
 contagens,paginas,numeric,1,Total de arquivos de páginas.
 contagens,requisicoes,numeric,1,"Pesquisas concluídas, incluindo página terminal vazia."
-falha,pagina,integer,1,Ordinal da página interrompida.
+falha,pagina,numeric,1,Ordinal da página interrompida.
 falha,mensagem,character,1,Mensagem com a chave do cliente removida quando encontrada.
 falha,classes,character,1..n,Classes da condição R capturada.
 tpu,codigo,integer,1 por código,"Código TPU único na base, crescente."

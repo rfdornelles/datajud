@@ -1,7 +1,7 @@
 # Arquivos, reconciliação e resultados da coleta incremental.
 
 nome_arquivo_pagina <- function(numero) {
-  sprintf("pagina-%06d.ndjson", as.integer(numero))
+  sprintf("pagina-%06.0f.ndjson", numero)
 }
 
 escrever_pagina_ndjson <- function(hits, caminho) {
@@ -91,7 +91,7 @@ metadados_pagina_coleta <- function(numero, arquivo, hits, cursor_utilizado,
                                      total_relacao = NULL) {
   ids <- extrair_ids_hits(hits)
   list(
-    numero = as.integer(numero),
+    numero = numero,
     arquivo = arquivo,
     registros = as.integer(length(hits)),
     primeiro_id = ids[[1]],
@@ -106,12 +106,12 @@ metadados_pagina_coleta <- function(numero, arquivo, hits, cursor_utilizado,
 }
 
 atualizar_contagens_manifesto <- function(manifesto) {
-  manifesto$contagens$paginas <- as.integer(length(manifesto$paginas))
-  manifesto$contagens$registros <- as.integer(sum(vapply(
+  manifesto$contagens$paginas <- length(manifesto$paginas)
+  manifesto$contagens$registros <- sum(vapply(
     manifesto$paginas,
     function(pagina) as.integer(pagina$registros),
     integer(1)
-  )))
+  ))
   manifesto
 }
 
@@ -140,7 +140,7 @@ reconciliar_paginas_orfas <- function(manifesto, diretorio,
   }
   ids_anteriores <- ids_ultima_pagina_coleta(manifesto, diretorio)
   while (length(orfaos) > 0L) {
-    numero <- length(manifesto$paginas) + 1L
+    numero <- sum(length(manifesto$paginas), 1L)
     esperado <- nome_arquivo_pagina(numero)
     if (!identical(sort(orfaos), esperado)) {
       abortar_coleta_datajud(
@@ -176,9 +176,7 @@ reconciliar_paginas_orfas <- function(manifesto, diretorio,
     manifesto$paginas <- append(manifesto$paginas, list(pagina))
     manifesto$proximo_cursor <- proximo_cursor
     manifesto <- atualizar_contagens_manifesto(manifesto)
-    manifesto$contagens$requisicoes <- as.integer(
-      manifesto$contagens$requisicoes + 1L
-    )
+    manifesto$contagens$requisicoes <- sum(manifesto$contagens$requisicoes, 1L)
     manifesto$estado <- "em_andamento"
     manifesto$atualizado_em <- agora_coleta_datajud()
     salvar_manifesto_coleta(manifesto, caminho_manifesto)
@@ -230,9 +228,9 @@ resultado_coleta_datajud <- function(manifesto, diretorio,
         tribunal = manifesto$tribunal,
         versao_esquema = as.integer(manifesto$versao_esquema),
         estado = manifesto$estado,
-        registros = as.integer(manifesto$contagens$registros),
-        paginas = as.integer(manifesto$contagens$paginas),
-        requisicoes = as.integer(manifesto$contagens$requisicoes),
+        registros = manifesto$contagens$registros,
+        paginas = manifesto$contagens$paginas,
+        requisicoes = manifesto$contagens$requisicoes,
         proximo_cursor = manifesto$proximo_cursor,
         falha = manifesto$falha,
         criado_em = manifesto$criado_em,
@@ -256,7 +254,7 @@ registrar_falha_coleta <- function(manifesto, caminho_manifesto, pagina,
                                     cnd, cliente) {
   manifesto$estado <- "parcial"
   manifesto$falha <- list(
-    pagina = as.integer(pagina),
+    pagina = pagina,
     mensagem = mensagem_falha_coleta(cnd, cliente),
     classes = class(cnd)
   )
