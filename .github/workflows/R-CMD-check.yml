@@ -9,6 +9,27 @@ permissions:
   contents: read
 
 jobs:
+  instalacao:
+    name: Instalação nativa em ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+      - name: Instalar e testar a gravação NDJSON
+        shell: Rscript {0}
+        run: |
+          biblioteca <- tempfile()
+          dir.create(biblioteca)
+          install.packages(".", lib = biblioteca, repos = NULL, type = "source")
+          library(datajud, lib.loc = biblioteca)
+          testthat::test_dir("tests/testthat", filter = "^coleta-ndjson$", load_package = "none")
+
   check:
     name: R 4.2
     runs-on: ubuntu-latest

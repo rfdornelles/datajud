@@ -10,6 +10,10 @@
   omitindo os limites. Para obter o comportamento anterior, informe
   `limite_registros = 10000` e `limite_paginas = 100` junto da sigla desejada.
 
+* A coleta usa Rcpp e RapidJSON para gravar os processos em NDJSON por
+  página. O manifesto reutiliza os metadados já serializados e a retomada
+  reconstrói o índice de cursores a partir das páginas validadas.
+
 * Atualiza a cópia de contingência da chave pública conforme a Wiki do CNJ
   consultada em 21/12/2026.
 

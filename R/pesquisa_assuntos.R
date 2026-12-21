@@ -8,16 +8,20 @@ validar_tribunal_pesquisa <- function(tribunal) {
 }
 
 executar_pesquisa_datajud <- function(tribunal, consulta, cliente,
-                                      pagina = NULL) {
+                                      pagina = NULL, coleta = FALSE) {
   endpoint <- aux_retorna_endpoint(tribunal)
   resposta <- requisitar_api_datajud(cliente, endpoint, consulta)
 
-  novo_datajud_resultado(
+  resultado <- novo_datajud_resultado(
     resposta = resposta,
     tribunal = tribunal,
     consulta = consulta,
     pagina = pagina
   )
+  if (coleta) {
+    resultado$corpo_http <- attr(resposta, "corpo_http", exact = TRUE)
+  }
+  resultado
 }
 
 #' Pesquisar processos por assunto, classe e órgão

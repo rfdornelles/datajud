@@ -93,8 +93,14 @@ salvar_manifesto_coleta <- function(manifesto, caminho) {
   temporario <- tempfile(".manifesto-", tmpdir = dirname(caminho))
   anterior <- paste0(caminho, ".anterior")
   on.exit(unlink(temporario), add = TRUE)
+  if (!is.null(manifesto$paginas_json)) {
+    manifesto$paginas <- manifesto$paginas_json
+    manifesto$paginas_json <- NULL
+    manifesto$indice_cursores <- NULL
+  }
   jsonlite::write_json(
     manifesto,
+    json_verbatim = TRUE,
     path = temporario,
     auto_unbox = TRUE,
     null = "null",

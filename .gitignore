@@ -11,4 +11,7 @@ draft/*
 .Renviron
 .env
 .env.*
+src/*.o
+src/*.so
+src/*.dll
 !.env.example
