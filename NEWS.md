@@ -1,5 +1,12 @@
 # datajud 0.1.0
 
+* O timeout padrão de `datajud_cliente()` passou de 30 para 180 segundos
+  por requisição, inclusive nas coletas com cliente automático.
+
+* `datajud_coletar_processos()` mostra o andamento por tribunal e página,
+  as falhas e um resumo da execução. Use `verboso = FALSE` para silenciar
+  o progresso.
+
 * `datajud_coletar_processos()` percorre todos os tribunais do catálogo quando
   `tribunal` é omitido e aceita vetores de siglas. Cada tribunal tem um
   manifesto próprio e as coletas são retornadas em uma lista nomeada.

@@ -16,6 +16,7 @@ datajud_coletar_processos(
   pausa = 0.1,
   retomar = TRUE,
   exigir_todos_assuntos = FALSE,
+  verboso = TRUE,
   cliente = NULL
 )
 }
@@ -48,6 +49,10 @@ O padrão \code{Inf} permite percorrer todas as páginas disponíveis.}
 
 \item{exigir_todos_assuntos}{Se \code{TRUE}, exige todos os assuntos informados;
 por padrão, qualquer assunto satisfaz o filtro.}
+
+\item{verboso}{Se \code{TRUE} (padrão), exibe no console o andamento por
+tribunal e página, as falhas e o resumo de processos novos e existentes.
+Use \code{FALSE} para suprimir as mensagens de progresso.}
 
 \item{cliente}{Objeto opcional criado por \code{\link[=datajud_cliente]{datajud_cliente()}}. Quando \code{NULL},
 um cliente transitório é criado automaticamente.}

@@ -53,7 +53,7 @@ a estrutura sem consultar a Wiki ou a API:
 ```{r cliente-offline}
 cliente_exemplo <- datajud_cliente(
   api_key = "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=",
-  email = "exemplo@example.org", timeout = 30, max_tentativas = 3
+  email = "exemplo@example.org", max_tentativas = 3
 )
 cliente_exemplo
 ```
@@ -67,8 +67,9 @@ a consulta sanitizada, sem o cliente.
 `size` é o tamanho solicitado de **uma página**, entre 1 e 10.000. Não significa
 que esse seja o total disponível nem um compromisso de que a API devolverá todas
 as linhas solicitadas. Para volumes maiores use paginação ou coleta em disco.
-`timeout` limita a espera de cada requisição. `max_tentativas` inclui a primeira
-tentativa; o padrão é 3. O transporte usa a política de espera do `httr2`, respeita
+Por padrão, `timeout` limita cada requisição à API a 180 segundos (3 minutos).
+O padrão de `max_tentativas` é 3, incluindo a primeira tentativa.
+O transporte usa a política de espera do `httr2`, respeita
 `Retry-After` e considera transitórios HTTP 429, 500, 502, 503 e 504.
 Erros de parâmetros e autenticação não são resolvidos repetindo a mesma chamada.
 
