@@ -1,5 +1,8 @@
 # datajud 0.1.0
 
+* Atualiza a cópia de contingência da chave pública conforme a Wiki do CNJ
+  consultada em 21/12/2026.
+
 * `datajud_pesquisar_processos()` aceita limites inclusivos de ajuizamento em
   UTC, graus de jurisdição e seleção de campos da fonte. A paginação preserva
   essas opções. Respostas parciais sinalizadas pela API geram erro de conteúdo.
