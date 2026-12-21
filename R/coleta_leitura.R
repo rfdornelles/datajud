@@ -21,7 +21,8 @@ validar_datajud_coleta <- function(x) {
   }
   if ("hits" %in% names(x) ||
       length(x$arquivos) != length(x$paginas) ||
-      !identical(as.integer(x$metadados$paginas), as.integer(length(x$paginas)))) {
+      !is.numeric(x$metadados$paginas) ||
+      !isTRUE(x$metadados$paginas == length(x$paginas))) {
     abortar_coleta_datajud(
       "As p\u00E1ginas do objeto `datajud_coleta` s\u00E3o incompat\u00EDveis.",
       "datajud_erro_coleta_integridade"
@@ -46,7 +47,6 @@ validar_numero_pagina_coleta <- function(pagina, total) {
   if (!valido) {
     cli::cli_abort("{.arg pagina} deve ser um inteiro positivo.")
   }
-  pagina <- as.integer(pagina)
   if (pagina > total) {
     cli::cli_abort(
       paste0(
@@ -56,7 +56,7 @@ validar_numero_pagina_coleta <- function(pagina, total) {
       class = "datajud_erro_coleta_pagina"
     )
   }
-  pagina
+  if (pagina <= .Machine$integer.max) as.integer(pagina) else as.numeric(pagina)
 }
 
 #' Abrir uma coleta do Datajud gravada em disco
@@ -65,10 +65,15 @@ validar_numero_pagina_coleta <- function(pagina, total) {
 #' órfãs. A função não lê o conteúdo dos arquivos NDJSON nem recalcula todos os
 #' checksums. Para validar e materializar somente uma página, use
 #' [datajud_ler_pagina()].
+#' Um diretório de coleta de vários tribunais pode ser reaberto para acessar
+#' os manifestos existentes em seus subdiretórios.
 #'
-#' @param diretorio Diretório que contém `manifesto.json` e as páginas NDJSON.
+#' @param diretorio Diretório que contém `manifesto.json` e as páginas NDJSON,
+#'   ou o diretório pai de uma coleta de vários tribunais.
 #'
-#' @return Objeto `datajud_coleta`, sem hits em memória e sem credenciais.
+#' @return Objeto `datajud_coleta` para um tribunal, ou lista nomeada de objetos
+#'   `datajud_coleta` para os subdiretórios de tribunais existentes. Os objetos
+#'   não contêm hits em memória nem credenciais.
 #' @export
 #'
 #' @examples
@@ -93,6 +98,26 @@ datajud_abrir_coleta <- function(diretorio) {
     NOME_MANIFESTO_COLETA_DATAJUD
   )
   if (!file.exists(caminho_manifesto)) {
+    if (!file.exists(paste0(caminho_manifesto, ".anterior"))) {
+      siglas <- toupper(datajud_listar_tribunais()$sigla)
+      diretorios <- file.path(diretorio, siglas)
+      existentes <- file.exists(file.path(diretorios, NOME_MANIFESTO_COLETA_DATAJUD))
+      if (any(existentes)) {
+        coletas <- stats::setNames(
+          lapply(diretorios[existentes], datajud_abrir_coleta),
+          siglas[existentes]
+        )
+        tribunais <- vapply(coletas, function(coleta) coleta$metadados$tribunal,
+          character(1), USE.NAMES = FALSE)
+        if (!identical(tribunais, siglas[existentes])) {
+          abortar_coleta_datajud(
+            "O manifesto de um subdiret\u00F3rio indica um tribunal diferente da sua sigla.",
+            "datajud_erro_coleta_integridade"
+          )
+        }
+        return(coletas)
+      }
+    }
     abortar_coleta_datajud(
       paste0(
         "O diret\u00F3rio n\u00E3o cont\u00E9m o arquivo ",

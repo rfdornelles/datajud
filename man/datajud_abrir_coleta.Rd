@@ -7,16 +7,21 @@
 datajud_abrir_coleta(diretorio)
 }
 \arguments{
-\item{diretorio}{Diretório que contém \code{manifesto.json} e as páginas NDJSON.}
+\item{diretorio}{Diretório que contém \code{manifesto.json} e as páginas NDJSON,
+ou o diretório pai de uma coleta de vários tribunais.}
 }
 \value{
-Objeto \code{datajud_coleta}, sem hits em memória e sem credenciais.
+Objeto \code{datajud_coleta} para um tribunal, ou lista nomeada de objetos
+\code{datajud_coleta} para os subdiretórios de tribunais existentes. Os objetos
+não contêm hits em memória nem credenciais.
 }
 \description{
 Lê e valida a estrutura do manifesto, os caminhos e a ausência de páginas
 órfãs. A função não lê o conteúdo dos arquivos NDJSON nem recalcula todos os
 checksums. Para validar e materializar somente uma página, use
 \code{\link[=datajud_ler_pagina]{datajud_ler_pagina()}}.
+Um diretório de coleta de vários tribunais pode ser reaberto para acessar
+os manifestos existentes em seus subdiretórios.
 }
 \examples{
 \dontrun{

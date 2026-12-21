@@ -54,34 +54,45 @@ podem alterar os resultados entre requisições.
 
 Para volumes maiores, `datajud_coletar_processos()` grava uma página por arquivo
 NDJSON, com um hit JSON por linha, e um manifesto. Mantém no máximo uma página de
-hits em memória. O retorno `datajud_coleta` contém caminhos e metadados.
+hits em memória e percorre todas as páginas disponíveis por padrão.
+Omitir `tribunal` seleciona todos os tribunais de `datajud_listar_tribunais()`.
 
 ```{r coletar-rede, eval=FALSE}
 cliente <- datajud_cliente()
-coleta <- datajud_coletar_processos(
-  "TJSP", diretorio = "dados/tjsp-assunto-899", assunto_codigo = 899,
-  size = 100, limite_registros = 1000, limite_paginas = 20,
+coletas <- datajud_coletar_processos(
+  diretorio = "dados/assuntos", assunto_codigo = c(899, 900, 4829),
+  size = 100,
   pausa = 0.5, cliente = cliente
 )
-coleta$metadados
+coletas$TJSP$metadados
 ```
 
-Os limites padrão são 10.000 registros e 100 páginas. Eles limitam o total
-acumulado da coleta, incluindo o que já foi gravado. A última página pode ser
-menor para respeitar o limite de registros. Use um diretório exclusivo: uma pasta
-não vazia sem manifesto compatível é rejeitada.
+Para vários tribunais, o retorno é uma lista de objetos `datajud_coleta`
+nomeada pela sigla. O diretório pai contém subdiretórios como `TJSP` e `TJRJ`,
+cada um com manifesto e cursor próprios. É possível selecionar um subconjunto
+com `tribunal = c("TJSP", "TJRJ")`. Uma única sigla retorna diretamente
+um `datajud_coleta` e usa o diretório informado para essa coleta.
+
+`limite_registros` e `limite_paginas` têm padrão `Inf`. Os limites finitos
+opcionais se aplicam ao total acumulado de cada tribunal, incluindo o que já
+foi gravado. A última página pode ser menor para respeitar um limite finito de
+registros. Cada coleta individual exige um diretório exclusivo com manifesto
+compatível se já houver arquivos.
 
 ## Retomar após limite ou falha
 
 Uma falha de requisição preserva as páginas anteriores e registra o erro no
-manifesto. Para retomar, repita tribunal, filtros, `size` e diretório; aumente os
-limites se a interrupção foi causada por eles. `retomar = TRUE` é o padrão.
-Mudar filtros ou tamanho de página altera a consulta e exige outra pasta.
+manifesto. Durante uma coleta de vários tribunais, a função tenta os demais
+tribunais e informa as interrupções ao final. Para retomar, repita a seleção
+de tribunais, os filtros, o `size` e o diretório. Se uma coleta antiga atingiu
+um limite, omita os argumentos de limite para continuar até o fim dos resultados.
+`retomar = TRUE` é o padrão. Mudar filtros ou tamanho de página altera a
+consulta e exige outra pasta.
 
 ```{r retomar-rede, eval=FALSE}
-coleta <- datajud_coletar_processos(
-  "TJSP", diretorio = "dados/tjsp-assunto-899", assunto_codigo = 899,
-  size = 100, limite_registros = 5000, limite_paginas = 60,
+coletas <- datajud_coletar_processos(
+  diretorio = "dados/assuntos", assunto_codigo = c(899, 900, 4829),
+  size = 100,
   pausa = 0.5, retomar = TRUE, cliente = cliente
 )
 ```
@@ -104,6 +115,10 @@ basename(coleta$arquivos)
 pagina_1 <- datajud_ler_pagina(coleta, 1)
 datajud_ler_processo(pagina_1)[c("id", "numero_processo")]
 ```
+
+A abertura de um diretório pai de vários tribunais retorna as coletas
+existentes em uma lista nomeada por sigla. Por exemplo,
+`datajud_abrir_coleta("dados/assuntos")$TJSP` permite acessar a coleta do TJSP.
 
 A abertura valida o manifesto, os caminhos e a ausência de páginas órfãs, sem
 carregar todos os hits nem recalcular todos os hashes. `datajud_ler_pagina()`

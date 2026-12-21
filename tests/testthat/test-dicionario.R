@@ -65,6 +65,7 @@ test_that("dicionário cobre nomes e tipos dos retornos e fixtures", {
   manifesto <- jsonlite::read_json(coleta$manifesto)
   conferir("manifesto", manifesto)
   conferir("limites", manifesto$limites)
+  conferir("limites", list(registros = NULL, paginas = NULL, pausa_segundos = 0))
   conferir("contagens", manifesto$contagens)
   for (pagina in coleta$paginas) conferir("pagina", pagina)
   conferir("resultado", datajud_ler_pagina(coleta, 2))

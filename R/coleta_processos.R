@@ -4,19 +4,24 @@
 #'
 #' Executa a pesquisa página a página e grava cada página concluída em um
 #' arquivo NDJSON independente. A função mantém no máximo uma página de hits
-#' em memória e retorna somente caminhos e metadados. Se uma requisição falhar,
-#' as páginas anteriores permanecem disponíveis e a coleta pode ser retomada
-#' com os mesmos filtros e o mesmo diretório.
+#' em memória e retorna somente caminhos e metadados. Por padrão, percorre
+#' todos os tribunais disponíveis até esgotar os resultados de cada um.
+#' As páginas concluídas permanecem disponíveis após falhas e a coleta pode
+#' ser retomada com os mesmos filtros e o mesmo diretório.
 #'
-#' @param tribunal Sigla do tribunal a consultar.
-#' @param diretorio Diretório obrigatório e exclusivo da coleta.
+#' @param tribunal Uma ou mais siglas de tribunal. `NULL` (padrão) ou
+#'   `"todos"` seleciona todos os tribunais de [datajud_listar_tribunais()].
+#' @param diretorio Diretório obrigatório da coleta. Para vários tribunais,
+#'   contém um subdiretório exclusivo por sigla.
 #' @param assunto_codigo Vetor opcional de códigos de assunto.
 #' @param classe_codigo Código opcional de uma única classe processual.
 #' @param orgao_codigo Vetor opcional de códigos de órgão julgador.
 #' @param size Quantidade de resultados solicitada por página, entre 1 e
 #'   10.000.
-#' @param limite_registros Máximo de registros a gravar. O padrão é 10.000.
-#' @param limite_paginas Máximo de páginas com dados a gravar. O padrão é 100.
+#' @param limite_registros Máximo acumulado de registros por tribunal.
+#'   O padrão `Inf` permite coletar todos os registros disponíveis.
+#' @param limite_paginas Máximo acumulado de páginas com dados por tribunal.
+#'   O padrão `Inf` permite percorrer todas as páginas disponíveis.
 #' @param pausa Segundos entre requisições consecutivas, entre 0 e 60.
 #' @param retomar Se `TRUE`, retoma uma coleta compatível existente. Se
 #'   `FALSE`, exige que ainda não exista manifesto no diretório.
@@ -25,34 +30,51 @@
 #' @param cliente Objeto opcional criado por [datajud_cliente()]. Quando `NULL`,
 #'   um cliente transitório é criado automaticamente.
 #'
-#' @return Objeto `datajud_coleta` com caminhos e metadados, sem carregar hits.
+#' @details Na coleta de vários tribunais, cada tribunal possui seu próprio
+#'   manifesto e cursor. Se uma coleta for interrompida durante a paginação,
+#'   a função tenta os demais tribunais e informa as interrupções ao final.
+#'   Repita a chamada para retomar as coletas incompletas. Os limites finitos,
+#'   quando informados, são aplicados a cada tribunal individualmente.
+#'
+#' @return Para uma única sigla, objeto `datajud_coleta` com caminhos e
+#'   metadados. Para vários tribunais ou `"todos"`, uma lista nomeada pela sigla
+#'   com um objeto `datajud_coleta` por tribunal. Os hits permanecem em disco.
 #' @export
 #'
 #' @examples
 #' \dontrun{
-#' coleta <- datajud_coletar_processos(
-#'   tribunal = "TJSP",
-#'   diretorio = "coleta-tjsp-899",
-#'   assunto_codigo = 899,
-#'   limite_registros = 1000,
-#'   limite_paginas = 20
+#' coletas <- datajud_coletar_processos(
+#'   diretorio = "dados/assuntos",
+#'   assunto_codigo = c(899, 900, 4829)
 #' )
+#' coletas$TJSP$arquivos
+#'
+#' coleta <- datajud_coletar_processos("TJSP",
+#'   diretorio = "coleta-tjsp-899", assunto_codigo = 899)
 #' coleta$arquivos
 #' }
 datajud_coletar_processos <- function(
-    tribunal,
+    tribunal = NULL,
     diretorio,
     assunto_codigo = NULL,
     classe_codigo = NULL,
     orgao_codigo = NULL,
     size = 100L,
-    limite_registros = 10000L,
-    limite_paginas = 100L,
+    limite_registros = Inf,
+    limite_paginas = Inf,
     pausa = 0.1,
     retomar = TRUE,
     exigir_todos_assuntos = FALSE,
     cliente = NULL) {
-  tribunal <- validar_tribunal_pesquisa(tribunal)
+  if (is.null(tribunal)) {
+    tribunal <- "todos"
+  }
+  if (!is.character(tribunal) || length(tribunal) == 0L) {
+    cli::cli_abort("{.arg tribunal} deve conter uma ou mais siglas ou {.val todos}.")
+  }
+  tribunal <- vapply(
+    tribunal, validar_tribunal_pesquisa, character(1), USE.NAMES = FALSE
+  )
   limite_registros <- validar_limite_coleta(
     limite_registros,
     "limite_registros"
@@ -73,6 +95,92 @@ datajud_coletar_processos <- function(
   )
   consulta <- sanitizar_consulta_datajud(consulta)
   consulta_hash <- hash_consulta_coleta(consulta)
+
+  if (length(tribunal) == 1L && tribunal != "TODOS") {
+    return(coletar_processos_tribunal(
+      tribunal, diretorio, consulta, consulta_hash,
+      limite_registros, limite_paginas, pausa, retomar,
+      cliente = resolver_cliente_datajud(cliente)
+    ))
+  }
+
+  tribunais <- selecionar_tribunais_coleta(tribunal)
+  coletar_processos_tribunais(
+    tribunais, diretorio, consulta, consulta_hash,
+    limite_registros, limite_paginas, pausa, retomar,
+    cliente = resolver_cliente_datajud(cliente)
+  )
+}
+
+selecionar_tribunais_coleta <- function(tribunal) {
+  catalogo <- datajud_listar_tribunais()
+  if ("TODOS" %in% tribunal) {
+    if (any(tribunal != "TODOS")) {
+      cli::cli_abort("{.val todos} deve ser informado sozinho em {.arg tribunal}.")
+    }
+    return(unique(toupper(catalogo$sigla)))
+  }
+  urls <- vapply(tribunal, aux_retorna_endpoint, character(1), USE.NAMES = FALSE)
+  toupper(catalogo$sigla[match(unique(urls), catalogo$url)])
+}
+
+coletar_processos_tribunais <- function(tribunais, diretorio, consulta,
+                                       consulta_hash, limite_registros,
+                                       limite_paginas, pausa, retomar, cliente) {
+  diretorio <- preparar_diretorio_coleta(diretorio)
+  manifesto_raiz <- file.path(diretorio, NOME_MANIFESTO_COLETA_DATAJUD)
+  if (file.exists(manifesto_raiz) ||
+      file.exists(paste0(manifesto_raiz, ".anterior")) ||
+      length(list.files(diretorio, pattern = "^pagina-[0-9]{6,}\\.ndjson$")) > 0L) {
+    abortar_coleta_datajud(
+      paste0(
+        "O diret\u00F3rio j\u00E1 cont\u00E9m dados de uma coleta individual. ",
+        "Use outro diret\u00F3rio pai para a coleta de v\u00E1rios tribunais."
+      ),
+      "datajud_erro_coleta_incompativel"
+    )
+  }
+  manifestos <- file.path(diretorio, tribunais, NOME_MANIFESTO_COLETA_DATAJUD)
+  if (!retomar && any(file.exists(c(manifestos, paste0(manifestos, ".anterior"))))) {
+    abortar_coleta_datajud(
+      "O diret\u00F3rio j\u00E1 possui coletas. Use {.arg retomar} = TRUE ou escolha outro diret\u00F3rio.",
+      "datajud_erro_coleta_incompativel"
+    )
+  }
+
+  # O cliente é compartilhado e só é resolvido quando uma pesquisa é necessária.
+  coletas <- stats::setNames(vector("list", length(tribunais)), tribunais)
+  for (indice in seq_along(tribunais)) {
+    sigla <- tribunais[[indice]]
+    resultado <- tryCatch(
+      coletar_processos_tribunal(
+        sigla, file.path(diretorio, sigla), consulta, consulta_hash,
+        limite_registros, limite_paginas, pausa, retomar,
+        cliente = cliente, pausa_inicial = indice > 1L
+      ),
+      datajud_erro_coleta_interrompida = function(cnd) NULL
+    )
+    coletas[indice] <- list(resultado)
+  }
+
+  falhas <- vapply(coletas, is.null, logical(1))
+  if (any(falhas)) {
+    interrompidos <- tribunais[falhas]
+    abortar_coleta_datajud(
+      c(
+        "A coleta foi interrompida nos tribunais {.val {interrompidos}}.",
+        "i" = "As p\u00E1ginas conclu\u00EDdas foram preservadas. Repita a chamada para retomar."
+      ),
+      "datajud_erro_coleta_interrompida"
+    )
+  }
+  coletas
+}
+
+coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
+                                      consulta_hash, limite_registros,
+                                      limite_paginas, pausa, retomar, cliente,
+                                      pausa_inicial = FALSE) {
   diretorio <- preparar_diretorio_coleta(diretorio)
   caminho_manifesto <- file.path(
     diretorio,
@@ -158,22 +266,23 @@ datajud_coletar_processos <- function(
     return(resultado_coleta_datajud(manifesto, diretorio, caminho_manifesto))
   }
 
-  cliente <- resolver_cliente_datajud(cliente)
+  force(cliente)
   ids_pagina_anterior <- ids_ultima_pagina_coleta(manifesto, diretorio)
   repeat {
-    numero <- length(manifesto$paginas) + 1L
+    numero <- sum(length(manifesto$paginas), 1L)
     cursor_utilizado <- manifesto$proximo_cursor
     consulta_pagina <- consulta
     if (!is.null(cursor_utilizado)) {
       consulta_pagina$search_after <- I(cursor_utilizado)
     }
-    if (manifesto$contagens$requisicoes > 0L ||
+    if (pausa_inicial || manifesto$contagens$requisicoes > 0L ||
         manifesto$contagens$paginas > 0L) {
       aguardar_proxima_pagina(pausa)
     }
+    pausa_inicial <- FALSE
     manifesto$estado <- "em_andamento"
     manifesto$falha <- NULL
-    manifesto$pagina_em_processamento <- as.integer(numero)
+    manifesto$pagina_em_processamento <- numero
     manifesto$atualizado_em <- agora_coleta_datajud()
     salvar_manifesto_coleta(manifesto, caminho_manifesto)
 
@@ -182,7 +291,7 @@ datajud_coletar_processos <- function(
         tribunal = tribunal,
         consulta = consulta_pagina,
         cliente = cliente,
-        pagina = as.integer(numero)
+        pagina = numero
       ),
       error = identity
     )
@@ -205,12 +314,10 @@ datajud_coletar_processos <- function(
     }
 
     resultado <- tentativa
-    manifesto$contagens$requisicoes <- as.integer(
-      manifesto$contagens$requisicoes + 1L
-    )
+    manifesto$contagens$requisicoes <- sum(manifesto$contagens$requisicoes, 1L)
     if (length(resultado$hits) == 0L) {
       manifesto["proximo_cursor"] <- list(NULL)
-      manifesto$pagina_terminal_vazia <- as.integer(numero)
+      manifesto$pagina_terminal_vazia <- numero
       manifesto <- finalizar_manifesto_coleta(
         manifesto,
         "completa",

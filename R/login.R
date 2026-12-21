@@ -1,5 +1,5 @@
-# Chave pública vigente publicada pelo CNJ em 01/09/2026.
-DATAJUD_CHAVE_PUBLICA_ATUAL <- "cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw=="
+# Chave pública do CNJ consultada na Wiki em 21/12/2026.
+DATAJUD_CHAVE_PUBLICA_ATUAL <- "TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw=="
 
 chave_publica_valida <- function(chave) {
   formato_valido <- is.character(chave) &&
