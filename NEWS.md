@@ -1,5 +1,10 @@
 # datajud 0.1.0
 
+* `datajud_coletar_processos()` consulta até quatro tribunais simultaneamente
+  com sessões persistentes de `callr`. Ajuste `max_active` ou use 1 para
+  execução sequencial. A pausa agora se aplica por tribunal. A retomada
+  aceita os manifestos anteriores e a ordem dos resultados é preservada.
+
 * O timeout padrão de `datajud_cliente()` passou de 30 para 180 segundos
   por requisição, inclusive nas coletas com cliente automático.
 

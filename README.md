@@ -162,7 +162,11 @@ duplicação. Também é possível continuar manualmente passando
 ### Coleta incremental em disco
 
 Para volumes maiores, `datajud_coletar_processos()` grava uma página por vez
-até esgotar os resultados. Por padrão, percorre todos os tribunais de
+por tribunal. Por padrão, até quatro tribunais baixam em paralelo, cada
+um em uma sessão R independente com seu próprio cursor. Use `max_active = 1L`
+para executar em série ou reduza a concorrência se houver pouca memória
+ou respostas HTTP 429. A pausa se aplica entre páginas do mesmo tribunal.
+A lista preserva a ordem das siglas. A coleta percorre todos os tribunais de
 `datajud_listar_tribunais()` e mantém uma coleta independente por sigla.
 O retorno contém os caminhos e metadados, e os hits permanecem em disco.
 
@@ -175,6 +179,7 @@ coletas <- datajud_coletar_processos(
   diretorio = "dados/assuntos",
   assunto_codigo = c(899, 900, 4829),
   size = 500,
+  max_active = 4L,
   pausa = 0.5
 )
 

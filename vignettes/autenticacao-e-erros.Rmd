@@ -73,7 +73,8 @@ O transporte usa a política de espera do `httr2`, respeita
 `Retry-After` e considera transitórios HTTP 429, 500, 502, 503 e 504.
 Erros de parâmetros e autenticação não são resolvidos repetindo a mesma chamada.
 
-A paginação e a coleta são sequenciais e usam `pausa = 0.1` segundo por padrão;
+A paginação de cada tribunal é sequencial. A coleta usa até quatro sessões
+simultâneas e aplica `pausa = 0.1` segundo por tribunal por padrão;
 o argumento aceita de 0 a 60. Esse valor é uma configuração do pacote, não uma
 quota oficial da API. As coletas têm limites adicionais de registros e páginas.
 

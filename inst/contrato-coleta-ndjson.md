@@ -9,7 +9,7 @@ para permitir auditoria, retomada segura e evolução explícita do esquema.
 Cada linha de um arquivo NDJSON é um hit Elasticsearch completo e independente.
 Essa organização foi escolhida porque:
 
-- permite gravar somente uma página de cada vez;
+- permite gravar uma página de cada vez por tribunal, com um único escritor por diretório;
 - evita formar um único objeto JSON proporcional ao tamanho total da coleta;
 - permite leitura incremental e inspeção com ferramentas comuns;
 - preserva `_source`, `sort` e outros campos brutos necessários à auditoria;
