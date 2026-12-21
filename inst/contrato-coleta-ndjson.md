@@ -23,6 +23,12 @@ tibbles sem alterar o protocolo de download.
 
 ## Arquivos
 
+O coletor valida a resposta da API em R e usa RapidJSON via Rcpp para
+converter os hits do corpo HTTP em linhas NDJSON. Um limite de registros
+pode restringir a gravação aos primeiros hits da página. O cursor acompanha
+o último hit gravado. A representação textual de números e escapes pode
+variar entre versões. Cada checksum corresponde aos bytes do próprio arquivo.
+
 - `manifesto.json`: estado e metadados da coleta;
 - `manifesto.json.anterior`: backup transitório usado somente durante a troca
   atômica do manifesto;
@@ -47,6 +53,11 @@ renomeação não substitui um destino existente. Se a execução parar entre as
 duas renomeações, o backup é restaurado na retomada.
 
 ## Manifesto do esquema 1
+
+Durante a coleta, o pacote mantém em memória o JSON de cada página confirmada
+e um índice de cursores por tribunal. Cada atualização reescreve o manifesto
+completo, reaproveitando o JSON das páginas anteriores. A retomada reconstrói
+essas estruturas a partir do manifesto validado.
 
 O manifesto contém:
 

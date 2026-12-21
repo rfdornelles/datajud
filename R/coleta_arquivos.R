@@ -4,7 +4,7 @@ nome_arquivo_pagina <- function(numero) {
   sprintf("pagina-%06.0f.ndjson", numero)
 }
 
-escrever_pagina_ndjson <- function(hits, caminho) {
+escrever_pagina_ndjson <- function(hits, caminho, corpo_http = NULL) {
   if (file.exists(caminho)) {
     abortar_coleta_datajud(
       "O arquivo {.file {basename(caminho)}} j\u00E1 existe e n\u00E3o ser\u00E1 sobrescrito.",
@@ -15,7 +15,9 @@ escrever_pagina_ndjson <- function(hits, caminho) {
   on.exit(unlink(temporario), add = TRUE)
   conexao <- file(temporario, open = "wb")
   tryCatch(
-    {
+    if (!is.null(corpo_http)) {
+      writeBin(pagina_ndjson_cpp(corpo_http, length(hits)), conexao)
+    } else {
       for (hit in hits) {
         linha <- paste0(
           enc2utf8(as.character(serializar_objeto_coleta(hit))),
@@ -69,20 +71,37 @@ ids_ultima_pagina_coleta <- function(manifesto, diretorio) {
   ids
 }
 
-cursores_ja_gravados <- function(manifesto) {
-  if (length(manifesto$paginas) == 0L) {
-    return(list())
-  }
-  lapply(manifesto$paginas, function(pagina) pagina$proximo_cursor)
+chave_cursor_coleta <- function(cursor) {
+  paste(sprintf("%.17g", cursor[[1]]), cursor[[2]], sep = ":")
 }
 
 cursor_ja_gravado <- function(cursor, manifesto) {
-  any(vapply(
-    cursores_ja_gravados(manifesto),
-    identical,
-    logical(1),
-    y = cursor
-  ))
+  exists(chave_cursor_coleta(cursor), envir = manifesto$indice_cursores,
+         inherits = FALSE)
+}
+
+# As páginas já confirmadas são imutáveis. Recrie o índice e o JSON uma
+# única vez na retomada, a partir dos metadados validados.
+preparar_cache_coleta <- function(manifesto) {
+  manifesto$indice_cursores <- new.env(hash = TRUE, parent = emptyenv())
+  for (pagina in manifesto$paginas) {
+    chave <- chave_cursor_coleta(pagina$proximo_cursor)
+    manifesto$indice_cursores[[chave]] <- TRUE
+  }
+  manifesto$paginas_json <- lapply(manifesto$paginas, serializar_objeto_coleta)
+  manifesto
+}
+
+registrar_pagina_coleta <- function(manifesto, pagina) {
+  numero <- pagina$numero
+  manifesto$paginas[[numero]] <- pagina
+  manifesto$paginas_json[[numero]] <- serializar_objeto_coleta(pagina)
+  manifesto$proximo_cursor <- pagina$proximo_cursor
+  chave <- chave_cursor_coleta(pagina$proximo_cursor)
+  manifesto$indice_cursores[[chave]] <- TRUE
+  manifesto$contagens$paginas <- numero
+  manifesto$contagens$registros <- sum(manifesto$contagens$registros, pagina$registros)
+  manifesto
 }
 
 metadados_pagina_coleta <- function(numero, arquivo, hits, cursor_utilizado,
@@ -105,16 +124,6 @@ metadados_pagina_coleta <- function(numero, arquivo, hits, cursor_utilizado,
   )
 }
 
-atualizar_contagens_manifesto <- function(manifesto) {
-  manifesto$contagens$paginas <- length(manifesto$paginas)
-  manifesto$contagens$registros <- sum(vapply(
-    manifesto$paginas,
-    function(pagina) as.integer(pagina$registros),
-    integer(1)
-  ))
-  manifesto
-}
-
 listar_paginas_orfas <- function(manifesto, diretorio) {
   arquivos <- list.files(
     diretorio,
@@ -132,7 +141,8 @@ listar_paginas_orfas <- function(manifesto, diretorio) {
 reconciliar_paginas_orfas <- function(manifesto, diretorio,
                                        caminho_manifesto) {
   orfaos <- listar_paginas_orfas(manifesto, diretorio)
-  if (length(orfaos) > 0L && identical(manifesto$estado, "completa")) {
+  if (!length(orfaos)) return(manifesto)
+  if (identical(manifesto$estado, "completa")) {
     abortar_coleta_datajud(
       "Uma coleta completa n\u00E3o pode conter p\u00E1ginas \u00F3rf\u00E3s.",
       "datajud_erro_coleta_integridade"
@@ -173,9 +183,7 @@ reconciliar_paginas_orfas <- function(manifesto, diretorio,
       checksum = unname(tools::md5sum(caminho)),
       recuperada = TRUE
     )
-    manifesto$paginas <- append(manifesto$paginas, list(pagina))
-    manifesto$proximo_cursor <- proximo_cursor
-    manifesto <- atualizar_contagens_manifesto(manifesto)
+    manifesto <- registrar_pagina_coleta(manifesto, pagina)
     manifesto$contagens$requisicoes <- sum(manifesto$contagens$requisicoes, 1L)
     manifesto$estado <- "em_andamento"
     manifesto$atualizado_em <- agora_coleta_datajud()

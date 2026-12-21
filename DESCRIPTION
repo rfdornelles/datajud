@@ -19,11 +19,13 @@ Imports:
     jsonlite,
     lubridate,
     purrr,
+    Rcpp,
     rlang,
     stringi,
     stringr,
     tibble,
     xml2
+LinkingTo: Rcpp, rapidjsonr
 Depends: 
     R (>= 4.1.0)
 LazyData: true

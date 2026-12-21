@@ -20,6 +20,9 @@ projeto](https://github.com/rfdornelles/datajud/issues).
 
 ## Instalação
 
+A instalação a partir do código-fonte requer um compilador C++ e os pacotes
+`Rcpp` e `rapidjsonr`. O `pak` instala as dependências R.
+
 Instale a versão de desenvolvimento a partir do GitHub:
 
 ``` r

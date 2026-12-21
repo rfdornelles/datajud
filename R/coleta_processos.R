@@ -232,6 +232,9 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
       tribunal,
       consulta_hash
     )
+    if (!identical(manifesto$estado, "completa")) {
+      manifesto <- preparar_cache_coleta(manifesto)
+    }
     manifesto <- reconciliar_paginas_orfas(
       manifesto,
       diretorio,
@@ -259,6 +262,7 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
       limite_paginas,
       pausa
     )
+    manifesto <- preparar_cache_coleta(manifesto)
     salvar_manifesto_coleta(manifesto, caminho_manifesto)
   }
 
@@ -331,7 +335,8 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
         tribunal = tribunal,
         consulta = consulta_pagina,
         cliente = cliente,
-        pagina = numero
+        pagina = numero,
+        coleta = TRUE
       ),
       error = identity
     )
@@ -355,6 +360,7 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
     }
 
     resultado <- tentativa
+    tentativa <- NULL
     manifesto$contagens$requisicoes <- sum(manifesto$contagens$requisicoes, 1L)
     if (length(resultado$hits) == 0L) {
       manifesto["proximo_cursor"] <- list(NULL)
@@ -425,7 +431,7 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
       cli::cli_alert_info("Recebidos: {length(resultado$hits)}  |  Gravando {quantidade} em disco...")
     }
     checksum <- tryCatch(
-      escrever_pagina_ndjson(hits, caminho_pagina),
+      escrever_pagina_ndjson(hits, caminho_pagina, resultado$corpo_http),
       error = identity
     )
     if (inherits(checksum, "condition")) {
@@ -454,9 +460,7 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
       total_valor = resultado$metadados$total_valor,
       total_relacao = resultado$metadados$total_relacao
     )
-    manifesto$paginas <- append(manifesto$paginas, list(pagina))
-    manifesto$proximo_cursor <- proximo_cursor
-    manifesto <- atualizar_contagens_manifesto(manifesto)
+    manifesto <- registrar_pagina_coleta(manifesto, pagina)
     manifesto$pagina_em_processamento <- NULL
     manifesto$atualizado_em <- agora_coleta_datajud()
 

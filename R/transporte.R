@@ -155,7 +155,7 @@ requisitar_api_datajud <- function(cliente, endpoint, query) {
   )
   validar_tipo_conteudo(resposta, "application/json", "A API do Datajud")
 
-  tryCatch(
+  dados <- tryCatch(
     httr2::resp_body_json(
       resposta,
       check_type = FALSE,
@@ -168,4 +168,8 @@ requisitar_api_datajud <- function(cliente, endpoint, query) {
       )
     }
   )
+  if (is.list(dados)) {
+    attr(dados, "corpo_http") <- httr2::resp_body_raw(resposta)
+  }
+  dados
 }

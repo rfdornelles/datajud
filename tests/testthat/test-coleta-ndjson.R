@@ -19,6 +19,76 @@ ler_manifesto_teste <- function(diretorio) {
   )
 }
 
+test_that("NDJSON nativo preserva tipos, caracteres e retomada de página truncada", {
+  diretorio <- withr::local_tempdir()
+  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  resposta <- carregar_fixture("resposta_pesquisa_processos.json")
+  resposta$hits$hits[[1]]$extra <- list(
+    texto = "Órgão\ncom \"aspas\" e \\",
+    vazio = list(), nulo = NULL, vetor = list(1L), decimal = 0.75,
+    inteiro = 1L, logico = TRUE
+  )
+  chamadas <- 0L
+  httr2::local_mocked_responses(function(req) {
+    chamadas <<- chamadas + 1L
+    if (chamadas == 2L) {
+      consulta <- jsonlite::parse_json(rawToChar(req$body$data))
+      expect_identical(consulta$search_after, resposta$hits$hits[[1]]$sort)
+      resposta$hits$hits <- resposta$hits$hits[2]
+    }
+    json <- datajud:::serializar_objeto_coleta(resposta, pretty = TRUE)
+    json <- sub('"inteiro": 1,', '"inteiro": 1.0,', json, fixed = TRUE)
+    if (chamadas == 1L) expect_match(json, '"inteiro": 1.0,', fixed = TRUE)
+    httr2::response(headers = list(`Content-Type` = "application/json"),
+                    body = charToRaw(enc2utf8(json)))
+  })
+  nativo <- datajud:::pagina_ndjson_cpp
+  quantidades <- integer()
+  testthat::local_mocked_bindings(
+    pagina_ndjson_cpp = function(corpo, quantidade) {
+      quantidades <<- c(quantidades, quantidade)
+      nativo(corpo, quantidade)
+    }, .package = "datajud"
+  )
+  coletar <- function(limite) datajud::datajud_coletar_processos(
+    "TJSP", diretorio, assunto_codigo = 899, size = 2,
+    limite_registros = limite, pausa = 0, cliente = cliente
+  )
+  parcial <- coletar(1)
+  primeira <- ler_manifesto_teste(diretorio)$paginas[[1]]
+  expect_length(readLines(parcial$arquivos), 1L)
+  completa <- coletar(Inf)
+  expect_identical(quantidades, c(1L, 1L))
+  expect_identical(completa$metadados$estado, "completa")
+  aberta <- datajud::datajud_abrir_coleta(diretorio)
+  for (i in 1:2) {
+    pagina <- datajud::datajud_ler_pagina(aberta, i)
+    expect_identical(pagina$hits, resposta$hits$hits[i])
+  }
+  manifesto <- ler_manifesto_teste(diretorio)
+  expect_false(any(c("indice_cursores", "paginas_json", "corpo_http") %in% names(manifesto)))
+  expect_identical(manifesto$paginas[[1]], primeira)
+})
+
+test_that("índice de cursores reconhece timestamps relidos do manifesto", {
+  pagina <- list(proximo_cursor = list(1000L, "id-a"))
+  manifesto <- datajud:::preparar_cache_coleta(list(paginas = list(pagina)))
+  expect_true(datajud:::cursor_ja_gravado(list(1000, "id-a"), manifesto))
+  expect_false(datajud:::cursor_ja_gravado(list(1000, "id-b"), manifesto))
+  expect_false(datajud:::cursor_ja_gravado(list(1001, "id-a"), manifesto))
+})
+
+test_that("conversão nativa rejeita estruturas inválidas antes de publicar a página", {
+  destino <- tempfile()
+  for (texto in c("{", "{}", '{"hits":{"hits":[]}}')) {
+    expect_error(
+      datajud:::escrever_pagina_ndjson(list(list()), destino, charToRaw(texto)),
+      "incompat"
+    )
+    expect_false(file.exists(destino))
+  }
+})
+
 test_that("coleta completa grava NDJSON atômico e retorna apenas caminhos", {
   diretorio <- withr::local_tempdir()
   cliente <- datajud::datajud_cliente(chave_publica_teste())
@@ -256,11 +326,12 @@ test_that("tribunais têm cursores independentes e retomam após falha", {
 })
 
 test_that("contagem acumulada pode ultrapassar o máximo do tipo integer", {
-  manifesto <- list(
-    paginas = rep(list(list(registros = 10000L)), 214749L),
-    contagens = list()
-  )
-  resumo <- datajud:::atualizar_contagens_manifesto(manifesto)
+  manifesto <- datajud:::preparar_cache_coleta(list(
+    paginas = list(), contagens = list(registros = 2147480000L)
+  ))
+  resumo <- datajud:::registrar_pagina_coleta(manifesto, list(
+    numero = 1L, registros = 10000L, proximo_cursor = list(1000, "id-1")
+  ))
   expect_equal(resumo$contagens$registros, 2147490000)
   numero <- .Machine$integer.max + 1
   expect_identical(datajud:::nome_arquivo_pagina(numero), "pagina-2147483648.ndjson")
