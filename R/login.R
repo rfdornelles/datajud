@@ -1,6 +1,13 @@
 # Chave pública do CNJ consultada na Wiki em 21/12/2026.
 DATAJUD_CHAVE_PUBLICA_ATUAL <- "TXpyMllLSUJIOW84aDU4bldtY2M6ZnQxaTN0WkxRcENaanQzWU9aRGw2dw=="
 
+# Somente uma chave pública confirmada pela API. Nunca armazenar a chave manual.
+chaves_sessao <- new.env(parent = emptyenv())
+
+chave_automatica <- function() {
+  if (is.null(chaves_sessao$vigente)) DATAJUD_CHAVE_PUBLICA_ATUAL else chaves_sessao$vigente
+}
+
 chave_publica_valida <- function(chave) {
   formato_valido <- is.character(chave) &&
     length(chave) == 1L &&
@@ -76,8 +83,7 @@ obter_chave_publica_cnj <- function(
 #' Cria um cliente explícito para a API do Datajud
 #'
 #' @param api_key Chave pública da API. Quando omitida, usa `DATAJUD_API_KEY`,
-#'   consulta a Wiki oficial e, se necessário, recorre à cópia vigente incluída
-#'   no pacote.
+#'   depois a chave local. A Wiki só é consultada se a API recusar a chave automática.
 #' @param email E-mail opcional para identificação no User-Agent. Quando omitido,
 #'   usa `DATAJUD_EMAIL`.
 #' @param timeout Tempo máximo de espera de cada requisição, em segundos.
@@ -91,10 +97,7 @@ datajud_cliente <- function(api_key = NULL, email = NULL, timeout = 180,
   chave_ausente <- is.character(chave) && length(chave) == 1L &&
     !is.na(chave) && !nzchar(chave)
   if (chave_ausente) {
-    chave <- tryCatch(
-      obter_chave_publica_cnj(),
-      error = function(e) DATAJUD_CHAVE_PUBLICA_ATUAL
-    )
+    chave <- chave_automatica()
   }
   endereco <- if (is.null(email)) Sys.getenv("DATAJUD_EMAIL", unset = "") else email
   validar_chave_publica(chave)
@@ -111,7 +114,7 @@ datajud_cliente <- function(api_key = NULL, email = NULL, timeout = 180,
   }
   structure(list(api_key = chave, email = endereco, timeout = timeout,
                  max_tentativas = as.integer(max_tentativas)),
-            class = "datajud_cliente")
+            class = "datajud_cliente", automatica = chave_ausente)
 }
 
 #' @export

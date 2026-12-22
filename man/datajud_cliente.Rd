@@ -13,8 +13,7 @@ datajud_cliente(
 }
 \arguments{
 \item{api_key}{Chave pública da API. Quando omitida, usa \code{DATAJUD_API_KEY},
-consulta a Wiki oficial e, se necessário, recorre à cópia vigente incluída
-no pacote.}
+depois a chave local. A Wiki só é consultada se a API recusar a chave automática.}
 
 \item{email}{E-mail opcional para identificação no User-Agent. Quando omitido,
 usa \code{DATAJUD_EMAIL}.}

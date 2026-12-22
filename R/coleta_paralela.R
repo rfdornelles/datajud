@@ -15,6 +15,8 @@ executar_tribunal_remoto <- function(args, fonte, exibir) {
   }
   coletar <- get("coletar_processos_tribunal", asNamespace("datajud"))
   args$cliente$api_key <- Sys.getenv("DATAJUD_API_KEY")
+  # O coordenador resolve recusas em conjunto, inclusive em modo silencioso.
+  attr(args$cliente, "automatica") <- FALSE
   if (exibir) {
     args$evento <- function(tipo, dados) {
       signalCondition(structure(
@@ -23,7 +25,10 @@ executar_tribunal_remoto <- function(args, fonte, exibir) {
       ))
     }
   }
-  tryCatch(do.call(coletar, args), datajud_erro_coleta_interrompida = function(e) NULL)
+  tryCatch(do.call(coletar, args), datajud_erro_coleta_interrompida = function(e) {
+    if (inherits(e$parent, "datajud_erro_autenticacao")) return("autenticacao")
+    NULL
+  })
 }
 
 coletar_em_paralelo <- function(coletas, diretorio, consulta, consulta_hash,
@@ -51,6 +56,9 @@ coletar_em_paralelo <- function(coletas, diretorio, consulta, consulta_hash,
   fila <- which(vapply(coletas, is.null, logical(1)))
   if (!length(fila)) return(coletas)
   n <- min(max_active, length(fila))
+  if (isTRUE(attr(cliente, "automatica"))) cliente$api_key <- chave_automatica()
+  geracao <- 0L
+  versoes <- integer(n)
   config <- cliente
   config$api_key <- NULL
   fonte <- getNamespaceInfo(asNamespace("datajud"), "path")
@@ -99,6 +107,28 @@ coletar_em_paralelo <- function(coletas, diretorio, consulta, consulta_hash,
       }
       if (i > 0L) {
         resultado <- resposta$result
+        if (identical(resultado, "autenticacao")) {
+          if (!isTRUE(attr(cliente, "automatica")) || versoes[j] == 1L) {
+            abortar_status_http(401L, autenticada = TRUE)
+          }
+          if (geracao == 0L) {
+            # Confirma a nova chave sem baixar registros. Trabalhadores antigos
+            # retomam suas páginas pela nova sessão, sem transportar a chave no IPC.
+            requisitar_api_datajud(cliente, aux_retorna_endpoint(siglas[i]), list(size = 0L))
+            cliente$api_key <- chave_automatica()
+            geracao <- 1L
+          }
+          if (!is.null(progresso)) {
+            progresso$anteriores <- progresso$anteriores - progresso$ativos[[siglas[i]]]$registros
+            progresso$ativos[[siglas[i]]] <- NULL
+          }
+          fila <- c(i, fila)
+          ocupacao[j] <- 0L
+          s$close()
+          sessoes[[j]] <- nova_sessao_coleta(cliente)
+          versoes[j] <- geracao
+          next
+        }
         if (inherits(resultado, "datajud_coleta")) {
           coletas[[i]] <- resultado
         }

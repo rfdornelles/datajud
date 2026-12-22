@@ -66,3 +66,16 @@ test_that("fixtures de cardinalidade e campos opcionais ficam disponíveis", {
   expect_false("movimentos" %in% names(opcionais$`_source`))
   expect_true("assuntos" %in% names(opcionais$`_source`))
 })
+
+test_that("o mesmo CNJ pode ter movimentos de registros diferentes", {
+  a <- carregar_fixture("resposta_processo_valida.json")
+  b <- a
+  b[["_source"]]$id <- "outro-grau"
+  x <- list(a, NULL, b)
+  mov <- datajud_ler_movimentacoes(x)
+  expect_identical(mov$id, c(a[["_source"]]$id, "outro-grau"))
+  expect_equal(nrow(datajud_ler_processo(x)), 2)
+  expect_named(datajud_ler_movimentacoes(list()), names(mov))
+  expect_named(datajud_ler_processo(list()), names(datajud_ler_processo(x)))
+  expect_named(datajud_desaninhar_assuntos(datajud_ler_processo(list())), c("id", "codigo", "nome"))
+})

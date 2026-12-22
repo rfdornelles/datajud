@@ -58,3 +58,55 @@ test_that("coleta usa 180 segundos por padrão e respeita o timeout explícito",
   }
   expect_equal(tempos, c(180000, 45000))
 })
+
+test_that("a chave local só é renovada depois de recusa, sem gravar chaves manuais", {
+  withr::local_envvar(DATAJUD_API_KEY = NA)
+  cache <- new.env(parent = emptyenv())
+  wiki <- 0L
+  nova <- chave_publica_teste(2)
+  testthat::local_mocked_bindings(
+    chaves_sessao = cache,
+    obter_chave_publica_cnj = function() { wiki <<- wiki + 1L; nova },
+    .package = "datajud"
+  )
+  cliente <- datajud::datajud_cliente()
+  chamadas <- 0L
+  httr2::local_mocked_responses(function(req) {
+    chamadas <<- chamadas + 1L
+    if (chamadas == 2L) return(httr2::response(status_code = 401L))
+    httr2::response(headers = list("Content-Type" = "application/json"),
+                    body = charToRaw(texto_fixture("resposta_vazia.json")))
+  })
+  pesquisar <- function() datajud::datajud_pesquisar_processos("TJMG", assunto_codigo = 899, cliente = cliente)
+  pesquisar()
+  expect_equal(wiki, 0L)
+  pesquisar()
+  expect_identical(datajud::datajud_cliente()$api_key, nova)
+  pesquisar()
+  expect_equal(wiki, 1L)
+  expect_equal(chamadas, 4L)
+})
+
+test_that("recusa persistente não substitui a chave nem entra em ciclo", {
+  withr::local_envvar(DATAJUD_API_KEY = NA)
+  cache <- new.env(parent = emptyenv())
+  chamadas <- 0L
+  wiki <- 0L
+  testthat::local_mocked_bindings(
+    chaves_sessao = cache,
+    obter_chave_publica_cnj = function() { wiki <<- wiki + 1L; chave_publica_teste() },
+    .package = "datajud"
+  )
+  httr2::local_mocked_responses(function(req) {
+    chamadas <<- chamadas + 1L
+    httr2::response(status_code = 403L)
+  })
+  pesquisar <- function() datajud::datajud_pesquisar_processos("TJMG", assunto_codigo = 899)
+  expect_error(pesquisar(), class = "datajud_erro_autenticacao")
+  expect_equal(chamadas, 2)
+  expect_null(cache$vigente)
+  withr::local_envvar(DATAJUD_API_KEY = chave_publica_teste(2))
+  expect_error(pesquisar(), class = "datajud_erro_autenticacao")
+  expect_equal(chamadas, 3)
+  expect_equal(wiki, 1)
+})

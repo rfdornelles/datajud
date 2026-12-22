@@ -152,7 +152,31 @@ executar_requisicao_http <- function(url, metodo = "GET", cliente = NULL,
   resposta
 }
 
+# A validação é feita pela mesma operação que recebeu 401/403. A repetição
+# chama a camada de baixo diretamente, sem recursão e sem mudar o ambiente.
 requisitar_api_datajud <- function(cliente, endpoint, query) {
+  if (!isTRUE(attr(cliente, "automatica"))) {
+    return(consultar_com_chave(cliente, endpoint, query))
+  }
+  cliente$api_key <- chave_automatica()
+  tryCatch(
+    consultar_com_chave(cliente, endpoint, query),
+    datajud_erro_autenticacao = function(e) {
+      if (isTRUE(cliente$verboso)) {
+        cli::cli_alert_info("Chave local recusada. Verificando a Wiki do CNJ...")
+      }
+      nova <- tryCatch(obter_chave_publica_cnj(), error = function(cnd) NULL)
+      if (!chave_publica_valida(nova) || identical(nova, cliente$api_key)) stop(e)
+      cliente$api_key <- nova
+      resposta <- consultar_com_chave(cliente, endpoint, query)
+      if (!is.list(resposta$hits$hits)) stop(e)
+      chaves_sessao$vigente <- nova
+      resposta
+    }
+  )
+}
+
+consultar_com_chave <- function(cliente, endpoint, query) {
   resposta <- executar_requisicao_http(
     url = endpoint,
     metodo = "POST",
