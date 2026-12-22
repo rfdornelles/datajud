@@ -311,6 +311,9 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
         ),
         error = identity
       )
+      if (!is.null(evento) && inherits(tentativa, "datajud_erro_limite")) {
+        evento("limite", 429L)
+      }
       if (!inherits(tentativa, "datajud_erro_http") ||
           !isTRUE(cliente$retentar) || !isTRUE(tentativa$transitorio)) break
 

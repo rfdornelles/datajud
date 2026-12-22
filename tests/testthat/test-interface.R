@@ -189,3 +189,25 @@ test_that("download usa a pasta automática e retoma sem consultar a rede", {
   expect_identical(x$pasta, y$pasta)
   expect_equal(n, 1)
 })
+
+test_that("429 reduz vagas até uma e dez páginas liberam uma vaga", {
+  estado <- c(limite = 4, sucessos = 0)
+  for (valor in c(2, 1, 1)) {
+    estado <- ajustar_concorrencia(estado, "limite", 4)
+    expect_equal(estado[[1]], valor)
+  }
+  for (i in 1:10) estado <- ajustar_concorrencia(estado, "pagina", 4)
+  expect_equal(estado, c(limite = 2, sucessos = 0))
+})
+
+test_that("períodos têm cursores paralelos independentes e retomáveis", {
+  pasta <- servidor_coleta("TJMG", delay = 0.01)
+  destino <- withr::local_tempdir()
+  baixar <- function() datajud_baixar("TJMG", assunto = 13390, tudo = TRUE,
+    pasta = destino, tamanho_pagina = 1, pausa = 0, verboso = FALSE,
+    ajuizamento_de = "2024-02-28", ajuizamento_ate = "2024-02-29", max_active = 2)
+  x <- baixar()
+  expect_equal(nrow(datajud_ler(x, tipo = "resumo")), 2)
+  expect_equal(datajud_ler(baixar(), tipo = "resumo")$registros, c(2, 2))
+  expect_equal(nrow(utils::read.table(file.path(pasta, "log"))), 4)
+})

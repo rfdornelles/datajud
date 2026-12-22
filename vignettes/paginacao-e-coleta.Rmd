@@ -45,6 +45,9 @@ datajud_baixar("TJMG", assunto = 13390, tudo = TRUE,
 ```
 
 É possível mudar `max_active` na retomada. Use 1 para rodar em série.
+Se a API ainda responder HTTP 429 após as tentativas do cliente, o pacote
+reduz pela metade as vagas para novas páginas, mantendo ao menos uma.
+A cada dez páginas bem-sucedidas, recupera uma vaga até o limite configurado.
 O Datajud pode ser atualizado entre as páginas. Registre a data da coleta
 e acompanhe eventuais alterações nos resultados.
 
