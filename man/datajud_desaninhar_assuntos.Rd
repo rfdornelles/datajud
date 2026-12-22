@@ -7,10 +7,10 @@
 datajud_desaninhar_assuntos(dados)
 }
 \arguments{
-\item{dados}{Resultado de \code{datajud_ler_processo()}.}
+\item{dados}{Tabela de processos.}
 }
 \value{
-Tibble com uma linha por processo e assunto.
+Tibble com uma linha por associação.
 }
 \description{
 Desaninha os assuntos estruturados dos processos

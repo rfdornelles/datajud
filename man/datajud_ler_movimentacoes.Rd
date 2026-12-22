@@ -7,27 +7,11 @@
 datajud_ler_movimentacoes(base)
 }
 \arguments{
-\item{base}{Lista contendo os dados retornados pela API ou objeto
-\code{datajud_resultado} criado por uma pesquisa ou pela leitura de uma página.}
+\item{base}{Lista de hits ou resultado do Datajud.}
 }
 \value{
-Um tibble consolidado com uma linha por movimentação. Quando nenhum
-processo possui movimentações, retorna um tibble vazio com esquema estável.
+Tabela ordenada dentro de cada processo.
 }
 \description{
-Esta função é utilizada para extrair e processar as movimentações dos processos
-judiciais obtidos a partir de uma pesquisa no Datajud. Ela opera sobre uma lista
-de processos fornecida diretamente.
-É ideal para análises detalhadas das etapas processuais e suas características.
-}
-\examples{
-\dontrun{
-cliente <- datajud_cliente()
-resposta <- datajud_consultar_processo(
-  "0000001-89.2020.8.26.0000",
-  tribunal = "TJSP",
-  cliente = cliente
-)
-datajud_ler_movimentacoes(resposta)
-}
+Lê as movimentações de processos retornadas pelo Datajud
 }

@@ -59,8 +59,9 @@ assuntos,nome,character,0..1 por associação; NA,Nome do assunto na resposta.
 assuntos_desaninhados,id,character,1 por associação,Chave do processo; repete quando há vários assuntos.
 assuntos_desaninhados,codigo,numeric,0..1 por associação; NA,Código TPU do assunto.
 assuntos_desaninhados,nome,character,0..1 por associação; NA,Nome do assunto na resposta.
+movimentos,id,character,1 por movimento,Identificador do registro de origem para junções com processos.
 movimentos,tribunal,character,0..1 por movimento; NA,Sigla do tribunal.
-movimentos,numero_processo,character,0..1 por movimento; NA,Número textual; o leitor atual não inclui id.
+movimentos,numero_processo,character,0..1 por movimento; NA,Número textual do processo.
 movimentos,datahora_movimento,POSIXct,0..1 por movimento; NA,Data/hora do movimento em UTC; ordenação crescente dentro do processo.
 movimentos,codigo_tpu,numeric,0..1 por movimento; NA,Código TPU do movimento.
 movimentos,nome_movimento,character,0..1 por movimento; NA,Nome informado pela API.
