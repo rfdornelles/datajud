@@ -1,8 +1,9 @@
 # Verificação isolada da chave distribuída, sem a recuperação automática.
 verificar_chave_pacote <- function() {
   consultar <- function(chave) {
-    cliente <- datajud_cliente(api_key = chave, email = "", timeout = 30, max_tentativas = 1L)
-    resposta <- consultar_com_chave(cliente, aux_retorna_endpoint("TJSP"), list(size = 0L))
+    cliente <- datajud_cliente(api_key = chave, email = "", timeout = 45, max_tentativas = 1L)
+    consulta <- list(size = 0L, query = list(term = list("classe.codigo" = 7L)))
+    resposta <- consultar_com_chave(cliente, aux_retorna_endpoint("TJMG"), consulta)
     if (!is.list(resposta$hits$hits) || length(resposta$hits$hits) ||
         isTRUE(resposta$timed_out) || isTRUE(resposta$terminated_early) ||
         isTRUE(resposta[["_shards"]]$failed > 0L)) {

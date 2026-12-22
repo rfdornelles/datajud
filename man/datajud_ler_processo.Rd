@@ -7,29 +7,11 @@
 datajud_ler_processo(base)
 }
 \arguments{
-\item{base}{Lista de respostas retornadas pela API ou objeto
-\code{datajud_resultado}.}
+\item{base}{Lista de hits ou resultado do Datajud.}
 }
 \value{
-Um tibble contendo os metadados dos processos.
+Uma linha por registro.
 }
 \description{
-Lê a lista retornada por \code{\link[=datajud_consultar_processo]{datajud_consultar_processo()}} ou um objeto
-\code{datajud_resultado} criado por \code{\link[=datajud_pesquisar_processos]{datajud_pesquisar_processos()}} ou
-\code{\link[=datajud_ler_pagina]{datajud_ler_pagina()}}. Uma \code{datajud_coleta} inteira não é materializada
-implicitamente.
-}
-\examples{
-\dontrun{
-cliente <- datajud_cliente()
-resposta <- datajud_consultar_processo(
-  "0000001-89.2020.8.26.0000",
-  tribunal = "TJSP",
-  cliente = cliente
-)
-datajud_ler_processo(resposta)
-
-pesquisa <- datajud_pesquisar_processos("TJSP", classe_codigo = 1116)
-datajud_ler_processo(pesquisa)
-}
+Lê os dados de processos retornados pelo Datajud
 }
