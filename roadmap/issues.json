@@ -1048,6 +1048,42 @@
         "id": "I_kwDOLSozQ88AAAABPMqEvA",
         "item_id": "PVTI_lAHOAdrCIM4BiIzzzg48pEE"
       }
+    },
+    {
+      "id": "F6-I04",
+      "ordem": 22,
+      "fase": 6,
+      "prioridade": "Alta",
+      "milestone": "v1.0.0",
+      "titulo": "Verificar e atualizar automaticamente a chave pública do Datajud",
+      "motivacao": "Detectar recusas da chave distribuída sem consultar a Wiki durante o uso normal.",
+      "escopo": [
+        "Toda segunda-feira às 06h17 de Brasília e via workflow_dispatch, testar a chave do pacote com size = 0.",
+        "Somente após HTTP 401 ou 403, extrair e testar uma chave diferente publicada na Wiki do CNJ.",
+        "Em job separado, propor somente a constante e a data em um PR na branch automacao/atualizar-chave-datajud."
+      ],
+      "fora_de_escopo": [
+        "Merge automático, uso de credenciais pessoais ou coleta de processos."
+      ],
+      "criterios_aceite": [
+        "Chave válida não gera diff nem consulta à Wiki.",
+        "Em caso de indisponibilidade ou resposta ambígua, preservar a chave e informar a falha.",
+        "Atualizar o PR existente sem criar duplicata e manter os checks e a revisão manual."
+      ],
+      "testes": [
+        "Simular sucesso, recusa, timeout, 429, 5xx, Wiki inválida e candidata rejeitada.",
+        "Executar os testes de autenticação e restringir o diff às duas linhas esperadas."
+      ],
+      "dependencias": [
+        "F2-I02",
+        "F3-I01",
+        "F6-I02"
+      ],
+      "labels": [
+        "roadmap",
+        "infraestrutura",
+        "segurança"
+      ]
     }
   ]
 }

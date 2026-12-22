@@ -1,0 +1,51 @@
+name: Verificar chave pública Datajud
+
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: verificar-chave-datajud
+
+jobs:
+  verificar:
+    if: github.ref == 'refs/heads/main' && github.repository == 'rfdornelles/datajud'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      chave: ${{ steps.teste.outputs.chave }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          needs: check
+      - name: Testar autenticação offline
+        run: Rscript -e 'testthat::test_local(filter="^(cliente|verificar-chave|transporte-seguro)$")'
+      - id: teste
+        run: Rscript --vanilla scripts/verificar_chave.R
+      - if: failure()
+        run: echo "Verificação inconclusiva. A chave foi preservada." >> "$GITHUB_STEP_SUMMARY"
+
+  publicar:
+    needs: verificar
+    if: needs.verificar.outputs.chave != ''
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Propor mudança para revisão manual
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOVA_CHAVE: ${{ needs.verificar.outputs.chave }}
+        run: python3 scripts/propor_chave.py
