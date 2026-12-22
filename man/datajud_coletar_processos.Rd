@@ -18,6 +18,7 @@ datajud_coletar_processos(
   exigir_todos_assuntos = FALSE,
   verboso = TRUE,
   max_active = 4L,
+  retentar = NULL,
   cliente = NULL
 )
 }
@@ -59,6 +60,13 @@ Use \code{FALSE} para suprimir as mensagens de progresso.}
 Use 1 para executar em série. Cada tribunal pagina em ordem e aplica
 \code{pausa} entre suas próprias consultas. Cada sessão paralela consome
 memória para uma página e os metadados da coleta.}
+
+\item{retentar}{Se \code{TRUE}, repete a mesma página sem limite após falhas
+transitórias de conexão, timeout ou HTTP 408, 429, 500, 502, 503 e 504.
+A espera entre rodadas do cliente dobra de 10 até 300 segundos e respeita
+valores maiores de \code{Retry-After}. Interrompa com Esc ou Ctrl+C para
+retomar depois. Com \code{FALSE}, usa apenas as tentativas do cliente.
+O padrão \code{NULL} ativa a repetição salvo se \code{max_tentativas = 1}.}
 
 \item{cliente}{Objeto opcional criado por \code{\link[=datajud_cliente]{datajud_cliente()}}. Quando \code{NULL},
 um cliente transitório é criado automaticamente.}

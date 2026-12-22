@@ -36,6 +36,12 @@
 #'   memória para uma página e os metadados da coleta.
 #' @param cliente Objeto opcional criado por [datajud_cliente()]. Quando `NULL`,
 #'   um cliente transitório é criado automaticamente.
+#' @param retentar Se `TRUE`, repete a mesma página sem limite após falhas
+#'   transitórias de conexão, timeout ou HTTP 408, 429, 500, 502, 503 e 504.
+#'   A espera entre rodadas do cliente dobra de 10 até 300 segundos e respeita
+#'   valores maiores de `Retry-After`. Interrompa com Esc ou Ctrl+C para
+#'   retomar depois. Com `FALSE`, usa apenas as tentativas do cliente.
+#'   O padrão `NULL` ativa a repetição salvo se `max_tentativas = 1`.
 #'
 #' @details Na coleta de vários tribunais, cada tribunal possui seu próprio
 #'   manifesto e cursor. Se uma coleta for interrompida durante a paginação,
@@ -74,6 +80,7 @@ datajud_coletar_processos <- function(
     exigir_todos_assuntos = FALSE,
     verboso = TRUE,
     max_active = 4L,
+    retentar = NULL,
     cliente = NULL) {
   # Compatibilidade com chamadas anteriores que passavam cliente por posição.
   if (missing(cliente) && !"verboso" %in% names(sys.call()) &&
@@ -85,6 +92,14 @@ datajud_coletar_processos <- function(
       (inherits(max_active, "datajud_cliente") || is.null(max_active))) {
     cliente <- max_active
     max_active <- 4L
+  }
+  if (missing(cliente) && !"retentar" %in% names(sys.call()) &&
+      inherits(retentar, "datajud_cliente")) {
+    cliente <- retentar
+    retentar <- NULL
+  }
+  if (!is.null(retentar) && !isTRUE(retentar) && !isFALSE(retentar)) {
+    cli::cli_abort("{.arg retentar} deve ser TRUE, FALSE ou NULL.")
   }
   max_active <- validar_limite_coleta(max_active, "max_active")
   if (!is.finite(max_active)) cli::cli_abort("{.arg max_active} deve ser finito.")
@@ -128,14 +143,14 @@ datajud_coletar_processos <- function(
     return(coletar_processos_tribunal(
       tribunal, diretorio, consulta, consulta_hash,
       limite_registros, limite_paginas, pausa, retomar,
-      cliente = resolver_cliente_datajud(cliente), progresso = progresso
+      cliente = cliente_coleta(cliente, retentar), progresso = progresso
     ))
   }
 
   coletar_processos_tribunais(
     tribunais, diretorio, consulta, consulta_hash,
     limite_registros, limite_paginas, pausa, retomar,
-    cliente = resolver_cliente_datajud(cliente), progresso = progresso,
+    cliente = cliente_coleta(cliente, retentar), progresso = progresso,
     max_active = min(max_active, length(tribunais))
   )
 }
@@ -352,17 +367,33 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
     manifesto$atualizado_em <- agora_coleta_datajud()
     salvar_manifesto_coleta(manifesto, caminho_manifesto)
 
-    if (!is.null(evento)) evento("busca", numero)
-    tentativa <- tryCatch(
-      executar_pesquisa_datajud(
-        tribunal = tribunal,
-        consulta = consulta_pagina,
-        cliente = cliente,
-        pagina = numero,
-        coleta = TRUE, endpoint = endpoint
-      ),
-      error = identity
-    )
+    espera <- 10
+    repeat {
+      if (!is.null(evento)) evento("busca", numero)
+      tentativa <- tryCatch(
+        executar_pesquisa_datajud(
+          tribunal = tribunal, consulta = consulta_pagina, cliente = cliente,
+          pagina = numero, coleta = TRUE, endpoint = endpoint
+        ),
+        error = identity
+      )
+      if (!inherits(tentativa, "datajud_erro_http") ||
+          !isTRUE(cliente$retentar) || !isTRUE(tentativa$transitorio)) break
+
+      segundos <- max(espera, tentativa$espera, na.rm = TRUE)
+      motivo <- if (!is.null(tentativa$status)) {
+        paste("HTTP", tentativa$status)
+      } else if (inherits(tentativa, "datajud_erro_conteudo")) {
+        "Timeout da pesquisa"
+      } else {
+        "Falha de conex\u00E3o"
+      }
+      aviso <- paste0(motivo, ". Nova tentativa da p\u00E1gina ", numero, " em ", segundos, " s.")
+      if (!is.null(evento)) evento("espera", aviso)
+      if (!is.null(progresso)) cli::cli_alert_warning("{tribunal} | {aviso}")
+      aguardar_proxima_pagina(segundos)
+      espera <- min(300, espera * 2)
+    }
     if (inherits(tentativa, "condition")) {
       manifesto <- registrar_falha_coleta(
         manifesto,
@@ -515,4 +546,10 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
     resultado <- NULL
     hits <- NULL
   }
+}
+
+cliente_coleta <- function(cliente, retentar) {
+  cliente <- resolver_cliente_datajud(cliente)
+  cliente$retentar <- if (is.null(retentar)) cliente$max_tentativas > 1 else retentar
+  cliente
 }

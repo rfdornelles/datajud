@@ -15,10 +15,10 @@ serializar_query_datajud <- function(query) {
 }
 
 status_transitorio_datajud <- function(resp) {
-  httr2::resp_status(resp) %in% c(429L, 500L, 502L, 503L, 504L)
+  httr2::resp_status(resp) %in% c(408L, 429L, 500L, 502L, 503L, 504L)
 }
 
-abortar_status_http <- function(status, autenticada = FALSE) {
+abortar_status_http <- function(status, autenticada = FALSE, resposta = NULL) {
   if (status == 400L) {
     mensagem <- if (autenticada) {
       "A API rejeitou a consulta (HTTP 400). Revise os filtros e os tipos informados."
@@ -59,7 +59,12 @@ abortar_status_http <- function(status, autenticada = FALSE) {
     classe <- "datajud_erro_http"
   }
 
-  cli::cli_abort(mensagem, class = unique(c(classe, "datajud_erro_http")))
+  transitorio <- !is.null(resposta) && status_transitorio_datajud(resposta)
+  espera <- if (transitorio) httr2::resp_retry_after(resposta) else NA_real_
+  cli::cli_abort(
+    mensagem, class = unique(c(classe, "datajud_erro_http")),
+    status = status, transitorio = transitorio, espera = espera
+  )
 }
 
 validar_tipo_conteudo <- function(resposta, esperado, contexto) {
@@ -133,14 +138,15 @@ executar_requisicao_http <- function(url, metodo = "GET", cliente = NULL,
     error = function(cnd) {
       cli::cli_abort(
         "N\u00E3o foi poss\u00EDvel concluir a requisi\u00E7\u00E3o HTTP.",
-        class = c("datajud_erro_conexao", "datajud_erro_http")
+        class = c("datajud_erro_conexao", "datajud_erro_http"),
+        transitorio = inherits(cnd, c("httr2_failure", "curl_error"))
       )
     }
   )
   status <- httr2::resp_status(resposta)
 
   if (status < 200L || status >= 300L) {
-    abortar_status_http(status, autenticada = !is.null(cliente))
+    abortar_status_http(status, autenticada = !is.null(cliente), resposta = resposta)
   }
 
   resposta

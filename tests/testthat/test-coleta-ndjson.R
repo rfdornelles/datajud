@@ -1032,3 +1032,35 @@ test_that("a antiga posição do cliente segue válida na coleta", {
   ))
   expect_equal(resultado$metadados$registros, 1)
 })
+
+test_that("coleta repete a mesma página após sobrecarga e timeout", {
+  esperas <- numeric()
+  consultas <- list()
+  testthat::local_mocked_bindings(
+    aguardar_proxima_pagina = function(pausa) {
+      if (pausa > 0) esperas <<- c(esperas, pausa)
+    }, .package = "datajud"
+  )
+  httr2::local_mocked_responses(function(req) {
+    consultas <<- append(consultas, list(req$body$data))
+    n <- length(consultas)
+    if (n == 2) return(httr2::response(status_code = 429, headers = list(`Retry-After` = "65")))
+    if (n == 3) return(httr2::response(status_code = 503))
+    if (n == 4) rlang::abort("timeout", class = "httr2_failure")
+    id <- if (n == 1) "a" else "b"
+    dados <- resposta_coleta_ndjson(id, list(list(n, id)), total = 2L)
+    if (n == 5) dados$timed_out <- TRUE
+    httr2::response(headers = list(`Content-Type` = "application/json"),
+                    body = charToRaw(datajud:::serializar_objeto_coleta(dados)))
+  })
+  x <- datajud::datajud_coletar_processos(
+    "TJMG", withr::local_tempdir(), assunto_codigo = 899, size = 1,
+    pausa = 0, cliente = datajud::datajud_cliente(chave_publica_teste()),
+    verboso = FALSE
+  )
+  expect_equal(esperas, c(65, 20, 40, 80))
+  expect_length(consultas, 6)
+  for (i in 3:6) expect_identical(consultas[[i]], consultas[[2]])
+  expect_length(x$arquivos, 2)
+  expect_equal(x$metadados$registros, 2)
+})

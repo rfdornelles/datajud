@@ -1,5 +1,10 @@
 # datajud 0.1.0
 
+* `datajud_coletar_processos()` repete automaticamente a página em caso de
+  sobrecarga, timeout ou falha de conexão, com espera crescente e respeito
+  ao `Retry-After`. Use `retentar = FALSE` para manter apenas as tentativas
+  do cliente. Esse é o padrão quando `max_tentativas = 1`.
+
 * `datajud_coletar_processos()` consulta até quatro tribunais simultaneamente
   com sessões persistentes de `callr`. Ajuste `max_active` ou use 1 para
   execução sequencial. A pausa agora se aplica por tribunal. A retomada
