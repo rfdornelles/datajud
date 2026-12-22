@@ -100,6 +100,9 @@ evento_coleta <- function(p, sigla, evento) {
     ativo$numero <- x
     ativo$etapa <- "Aguardando API"
     cli::cli_alert_info("{.subtle {hora}} {sigla} | Buscando p\u00E1gina {x}...")
+  } else if (evento$tipo == "espera") {
+    ativo$etapa <- "Em espera"
+    cli::cli_alert_warning("{sigla} | {x}")
   } else if (evento$tipo == "grava") {
     ativo$etapa <- "Gravando"
     cli::cli_alert_info("{.subtle {hora}} {sigla} | Gravando {x} em disco...")

@@ -1,8 +1,8 @@
 # Objeto de resultado das pesquisas gerais do Datajud.
 
-abortar_resposta_pesquisa <- function(mensagem) {
+abortar_resposta_pesquisa <- function(mensagem, transitorio = FALSE) {
   cli::cli_abort(
-    mensagem,
+    mensagem, transitorio = transitorio,
     class = c("datajud_erro_conteudo", "datajud_erro_http")
   )
 }
@@ -227,7 +227,10 @@ novo_datajud_resultado <- function(resposta, tribunal, consulta,
   falhas <- purrr::pluck(resposta, "_shards", "failed", .default = 0L)
   if (isTRUE(resposta$timed_out) || isTRUE(resposta$terminated_early) ||
       isTRUE(falhas > 0L)) {
-    abortar_resposta_pesquisa("A API devolveu uma resposta parcial da pesquisa. Tente novamente.")
+    abortar_resposta_pesquisa(
+      "A API devolveu uma resposta parcial da pesquisa. Tente novamente.",
+      transitorio = isTRUE(resposta$timed_out)
+    )
   }
   hits <- purrr::pluck(resposta, "hits", "hits", .default = NULL)
   if (!is.list(hits)) {
