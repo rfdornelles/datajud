@@ -147,28 +147,6 @@ normalizar_cursor_datajud <- function(cursor) {
   valores
 }
 
-#' Criar uma consulta estruturada para a API Pública do Datajud
-#'
-#' Construtor interno e puro. Códigos dentro de uma categoria são
-#' combinados com OR; categorias diferentes são combinadas com AND.
-#'
-#' @param assunto_codigo,orgao_codigo Vetores numéricos de códigos inteiros
-#'   positivos.
-#' @param classe_codigo Código numérico único de classe processual.
-#' @param size Quantidade de resultados, entre 1 e 10.000.
-#' @param cursor Cursor `search_after` com o timestamp numérico e o `id`
-#'   textual devolvidos pela ordenação composta.
-#' @param ordenacao Campos de ordenação estável confirmados no contrato.
-#' @param exigir_todos_assuntos Se `TRUE`, cria um filtro para cada assunto.
-#' @param ajuizamento_de,ajuizamento_ate Limites opcionais, inclusivos, da data
-#'   de ajuizamento em UTC. Aceitam `Date` ou texto `AAAA-MM-DD`.
-#' @param grau Códigos opcionais de grau de jurisdição, por exemplo `"G1"`.
-#'   Vários códigos são combinados com OR.
-#' @param campos Vetor opcional de campos de `_source` a retornar. Inclui `id`
-#'   automaticamente. Por padrão, retorna a fonte completa.
-#'
-#' @return Lista pronta para serialização JSON.
-#' @keywords internal
 criar_query_datajud <- function(
     assunto_codigo = NULL,
     classe_codigo = NULL,

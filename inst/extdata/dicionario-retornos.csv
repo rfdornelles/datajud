@@ -1,4 +1,20 @@
 objeto,campo,tipo,cardinalidade,descricao
+download,partes,list,0..n,Resultados em memória ou coletas em disco.
+download,pasta,character/NULL,0..1,Diretório raiz da coleta quando gravada.
+download,tudo,logical,1,Indica se a coleta completa foi solicitada.
+download,falhas,data.frame,0..n,Ocorrências de cada consulta.
+falhas,tribunal,character,1,Sigla do tribunal.
+falhas,processo,character,0..1,Número CNJ quando informado.
+falhas,tipo,character,1,Erro ou ausência ou tarefa pendente.
+falhas,mensagem,character,1,Detalhes para acompanhamento.
+resumo,tribunal,character,1,Sigla da parte.
+resumo,estado,character,1,Estado da coleta ou amostra.
+resumo,paginas,numeric,1,Páginas com registros.
+resumo,registros,numeric,1,Registros disponíveis para leitura.
+resumo,total_api,numeric,0..1,Total remoto da última página disponível.
+resumo,relacao,character,0..1,eq para total exato ou gte para limite inferior.
+resumo,pasta,character,0..1,Diretório da parte.
+catalogo_tpu,nome_pai,character,0..1,Nome do item pai na TPU local.
 resultado,hits,list,0..n hits,Hits brutos desta página; ver hit. Cada ID deve ser único na página.
 resultado,consulta,list,1,Consulta sanitizada enviada à API; ver consulta.
 resultado,metadados,list,1,Contagens e cursores; ver resultado_metadados.

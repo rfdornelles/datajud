@@ -37,13 +37,13 @@ criar_coleta_classes_leitura <- function(diretorio) {
   )
   chamada <- 0L
   testthat::with_mocked_bindings(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP",
       diretorio,
       assunto_codigo = 899,
       size = 2,
       pausa = 0,
-      cliente = datajud::datajud_cliente(chave_publica_teste())
+      cliente = datajud_cliente(chave_publica_teste())
     ),
     requisitar_api_datajud = function(cliente, endpoint, query) {
       chamada <<- chamada + 1L
@@ -56,7 +56,7 @@ criar_coleta_classes_leitura <- function(diretorio) {
 test_that("coleta pode ser reaberta sem materializar hits", {
   diretorio <- withr::local_tempdir()
   criada <- criar_coleta_classes_leitura(diretorio)
-  aberta <- datajud::datajud_abrir_coleta(diretorio)
+  aberta <- datajud_abrir_coleta(diretorio)
 
   expect_s3_class(aberta, "datajud_coleta")
   expect_false("hits" %in% names(aberta))
@@ -102,7 +102,7 @@ test_that("ler página acessa somente o NDJSON solicitado", {
     .package = "datajud"
   )
 
-  pagina <- datajud::datajud_ler_pagina(coleta, 2)
+  pagina <- datajud_ler_pagina(coleta, 2)
 
   expect_s3_class(pagina, "datajud_resultado")
   expect_identical(acessados, "pagina-000002.ndjson")
@@ -117,16 +117,16 @@ test_that("ler página acessa somente o NDJSON solicitado", {
 test_that("resultado em memória e página têm conversões equivalentes", {
   diretorio <- withr::local_tempdir()
   coleta <- criar_coleta_classes_leitura(diretorio)
-  pagina <- datajud::datajud_ler_pagina(coleta, 1)
+  pagina <- datajud_ler_pagina(coleta, 1)
   corpo <- resposta_classes_leitura(c("id-1", "id-2"), 1000L)
   httr2::local_mocked_responses(function(req) {
     resposta_http_classes_leitura(corpo)
   })
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     "TJSP",
     assunto_codigo = 899,
     size = 2,
-    cliente = datajud::datajud_cliente(chave_publica_teste())
+    cliente = datajud_cliente(chave_publica_teste())
   )
 
   expect_identical(
@@ -134,12 +134,12 @@ test_that("resultado em memória e página têm conversões equivalentes", {
     tibble::as_tibble(resultado)
   )
   expect_identical(
-    datajud::datajud_ler_processo(pagina),
-    datajud::datajud_ler_processo(resultado)
+    datajud_ler_processo(pagina),
+    datajud_ler_processo(resultado)
   )
   expect_identical(
-    datajud::datajud_ler_movimentacoes(pagina),
-    datajud::datajud_ler_movimentacoes(resultado)
+    datajud_ler_movimentacoes(pagina),
+    datajud_ler_movimentacoes(resultado)
   )
 })
 
@@ -148,11 +148,11 @@ test_that("leitores não materializam uma coleta inteira implicitamente", {
   coleta <- criar_coleta_classes_leitura(diretorio)
 
   expect_error(
-    datajud::datajud_ler_processo(coleta),
+    datajud_ler_processo(coleta),
     "não é materializada implicitamente"
   )
   expect_error(
-    datajud::datajud_ler_movimentacoes(coleta),
+    datajud_ler_movimentacoes(coleta),
     "datajud_ler_pagina"
   )
 })
@@ -160,27 +160,27 @@ test_that("leitores não materializam uma coleta inteira implicitamente", {
 test_that("abertura e seleção de página rejeitam entradas inválidas", {
   inexistente <- file.path(withr::local_tempdir(), "inexistente")
   expect_error(
-    datajud::datajud_abrir_coleta(inexistente),
+    datajud_abrir_coleta(inexistente),
     "coleta existente"
   )
 
   sem_manifesto <- withr::local_tempdir()
   expect_error(
-    datajud::datajud_abrir_coleta(sem_manifesto),
+    datajud_abrir_coleta(sem_manifesto),
     "manifesto.json",
     class = "datajud_erro_coleta_integridade"
   )
 
   diretorio <- withr::local_tempdir()
   coleta <- criar_coleta_classes_leitura(diretorio)
-  expect_error(datajud::datajud_ler_pagina(coleta, 0), "inteiro positivo")
+  expect_error(datajud_ler_pagina(coleta, 0), "inteiro positivo")
   expect_error(
-    datajud::datajud_ler_pagina(coleta, 3),
+    datajud_ler_pagina(coleta, 3),
     "página 3 não existe",
     class = "datajud_erro_coleta_pagina"
   )
   expect_error(
-    datajud::datajud_ler_pagina(unclass(coleta), 1),
+    datajud_ler_pagina(unclass(coleta), 1),
     "datajud_coleta.*inválido"
   )
 
@@ -201,7 +201,7 @@ test_that("abertura e seleção de página rejeitam entradas inválidas", {
   metadados_incompativeis <- coleta
   metadados_incompativeis$paginas[[1]]$primeiro_id <- "outro-id"
   expect_error(
-    datajud::datajud_ler_pagina(metadados_incompativeis, 1),
+    datajud_ler_pagina(metadados_incompativeis, 1),
     "não corresponde aos metadados"
   )
 })
@@ -237,7 +237,7 @@ test_that("abertura detecta páginas órfãs em qualquer estado", {
     )
 
     expect_error(
-      datajud::datajud_abrir_coleta(diretorio),
+      datajud_abrir_coleta(diretorio),
       "página NDJSON não registrada.*Retome-a",
       class = "datajud_erro_coleta_integridade",
       info = paste("estado:", estado)
@@ -250,11 +250,11 @@ test_that("abertura adia checksum do conteúdo para a leitura da página", {
   coleta <- criar_coleta_classes_leitura(diretorio)
   writeLines("conteúdo alterado", coleta$arquivos[[1]], useBytes = TRUE)
 
-  aberta <- datajud::datajud_abrir_coleta(diretorio)
+  aberta <- datajud_abrir_coleta(diretorio)
 
   expect_s3_class(aberta, "datajud_coleta")
   expect_error(
-    datajud::datajud_ler_pagina(aberta, 1),
+    datajud_ler_pagina(aberta, 1),
     "checksum inválido",
     class = "datajud_erro_coleta_integridade"
   )
@@ -266,7 +266,7 @@ test_that("página recuperada usa total conservador da coleta", {
   coleta$paginas[[1]]["total_valor"] <- list(NULL)
   coleta$paginas[[1]]["total_relacao"] <- list(NULL)
 
-  pagina <- datajud::datajud_ler_pagina(coleta, 1)
+  pagina <- datajud_ler_pagina(coleta, 1)
 
   expect_identical(pagina$metadados$total_valor, 4L)
   expect_identical(pagina$metadados$total_relacao, "eq")
@@ -274,7 +274,7 @@ test_that("página recuperada usa total conservador da coleta", {
 
 test_that("invariantes de resultado rejeitam objetos adulterados", {
   diretorio <- withr::local_tempdir()
-  pagina <- datajud::datajud_ler_pagina(
+  pagina <- datajud_ler_pagina(
     criar_coleta_classes_leitura(diretorio),
     1
   )
@@ -310,7 +310,7 @@ test_that("invariantes de resultado rejeitam objetos adulterados", {
   expect_error(print(sensivel), "dados sensíveis")
 
   expect_error(
-    datajud::datajud_ler_processo("inválido"),
+    datajud_ler_processo("inválido"),
     "lista ou um objeto"
   )
 })
@@ -318,7 +318,7 @@ test_that("invariantes de resultado rejeitam objetos adulterados", {
 test_that("impressões das classes permanecem compactas", {
   diretorio <- withr::local_tempdir()
   coleta <- criar_coleta_classes_leitura(diretorio)
-  pagina <- datajud::datajud_ler_pagina(coleta, 1)
+  pagina <- datajud_ler_pagina(coleta, 1)
   coleta$diretorio <- "/dados/coleta-datajud"
   coleta$manifesto <- "/dados/coleta-datajud/manifesto.json"
   coleta$arquivos <- file.path(

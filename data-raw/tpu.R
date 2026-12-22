@@ -73,7 +73,7 @@ for (tipo in c("A", "C")) {
   attr(x, "tpu_fontes") <- manifesto[manifesto$tipo == tipo, ]
   assign(nome, x)
 }
-save(datajud_assuntos, file = "data/datajud_assuntos.rda", compress = "xz", version = 2)
-save(datajud_classes, file = "data/datajud_classes.rda", compress = "xz", version = 2)
+save(datajud_assuntos, file = "inst/catalogos/datajud_assuntos.rda", compress = "xz", version = 2)
+save(datajud_classes, file = "inst/catalogos/datajud_classes.rda", compress = "xz", version = 2)
 utils::write.csv(manifesto, manifesto_path, row.names = FALSE, na = "")
 message("Gerados ", nrow(datajud_assuntos), " assuntos e ", nrow(datajud_classes), " classes.")

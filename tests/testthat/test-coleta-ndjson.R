@@ -21,7 +21,7 @@ ler_manifesto_teste <- function(diretorio) {
 
 test_that("NDJSON nativo preserva tipos, caracteres e retomada de página truncada", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   resposta <- carregar_fixture("resposta_pesquisa_processos.json")
   resposta$hits$hits[[1]]$extra <- list(
     texto = "Órgão\ncom \"aspas\" e \\",
@@ -50,7 +50,7 @@ test_that("NDJSON nativo preserva tipos, caracteres e retomada de página trunca
       nativo(corpo, quantidade)
     }, .package = "datajud"
   )
-  coletar <- function(limite) datajud::datajud_coletar_processos(
+  coletar <- function(limite) datajud_coletar_processos(
     "TJSP", diretorio, assunto_codigo = 899, size = 2,
     limite_registros = limite, pausa = 0, cliente = cliente
   )
@@ -60,9 +60,9 @@ test_that("NDJSON nativo preserva tipos, caracteres e retomada de página trunca
   completa <- coletar(Inf)
   expect_identical(quantidades, c(1L, 1L))
   expect_identical(completa$metadados$estado, "completa")
-  aberta <- datajud::datajud_abrir_coleta(diretorio)
+  aberta <- datajud_abrir_coleta(diretorio)
   for (i in 1:2) {
-    pagina <- datajud::datajud_ler_pagina(aberta, i)
+    pagina <- datajud_ler_pagina(aberta, i)
     expect_identical(pagina$hits, resposta$hits$hits[i])
   }
   manifesto <- ler_manifesto_teste(diretorio)
@@ -91,7 +91,7 @@ test_that("conversão nativa rejeita estruturas inválidas antes de publicar a p
 
 test_that("coleta completa grava NDJSON atômico e retorna apenas caminhos", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   chamadas <- 0L
   consultas <- list()
   resposta <- resposta_coleta_ndjson(
@@ -108,7 +108,7 @@ test_that("coleta completa grava NDJSON atômico e retorna apenas caminhos", {
     .package = "datajud"
   )
 
-  coleta <- datajud::datajud_coletar_processos(
+  coleta <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -148,7 +148,7 @@ test_that("coleta completa grava NDJSON atômico e retorna apenas caminhos", {
   expect_false(grepl(cliente$api_key, conteudo, fixed = TRUE))
   expect_false(grepl("authorization", conteudo, ignore.case = TRUE))
 
-  repetida <- datajud::datajud_coletar_processos(
+  repetida <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -159,7 +159,7 @@ test_that("coleta completa grava NDJSON atômico e retorna apenas caminhos", {
   expect_identical(chamadas, 1L)
   expect_identical(repetida$arquivos, coleta$arquivos)
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       diretorio = diretorio, assunto_codigo = 899, size = 2,
       pausa = 0, cliente = cliente
     ),
@@ -170,7 +170,7 @@ test_that("coleta completa grava NDJSON atômico e retorna apenas caminhos", {
 
 test_that("página vazia conclui sem criar arquivo de dados", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
       resposta_coleta_ndjson(character(), list(), total = 0L)
@@ -178,7 +178,7 @@ test_that("página vazia conclui sem criar arquivo de dados", {
     .package = "datajud"
   )
 
-  coleta <- datajud::datajud_coletar_processos(
+  coleta <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -197,7 +197,7 @@ test_that("página vazia conclui sem criar arquivo de dados", {
 
 test_that("coleta padrão ultrapassa 10 mil registros e 100 páginas", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   chamadas <- 0L
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
@@ -213,7 +213,7 @@ test_that("coleta padrão ultrapassa 10 mil registros e 100 páginas", {
     .package = "datajud"
   )
 
-  coleta <- datajud::datajud_coletar_processos(
+  coleta <- datajud_coletar_processos(
     "TJSP", diretorio, assunto_codigo = 899, pausa = 0, cliente = cliente
   )
   manifesto <- ler_manifesto_teste(diretorio)
@@ -227,14 +227,14 @@ test_that("coleta padrão ultrapassa 10 mil registros e 100 páginas", {
   expect_named(manifesto$limites, c("registros", "paginas", "pausa_segundos"))
   expect_null(manifesto$limites$registros)
   expect_null(manifesto$limites$paginas)
-  expect_identical(datajud::datajud_abrir_coleta(diretorio)$metadados$registros, 10001L)
+  expect_identical(datajud_abrir_coleta(diretorio)$metadados$registros, 10001L)
 })
 
 test_that("omitir tribunal coleta todos os endpoints com um cliente", {
   diretorio <- withr::local_tempdir()
-  catalogo <- datajud::datajud_listar_tribunais()
+  catalogo <- datajud_listar_tribunais()
   siglas <- toupper(catalogo$sigla)
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   chamadas_cliente <- 0L
   endpoints <- character()
   testthat::local_mocked_bindings(
@@ -249,7 +249,7 @@ test_that("omitir tribunal coleta todos os endpoints com um cliente", {
     .package = "datajud"
   )
 
-  coletas <- datajud::datajud_coletar_processos(
+  coletas <- datajud_coletar_processos(
     diretorio = diretorio, assunto_codigo = c(899, 900, 4829), pausa = 0, max_active = 1L
   )
 
@@ -260,9 +260,9 @@ test_that("omitir tribunal coleta todos os endpoints com um cliente", {
   expect_identical(unname(vapply(coletas, function(x) basename(x$diretorio),
     character(1))), siglas)
   expect_identical(coletas$TJSP$metadados$estado, "completa")
-  expect_named(datajud::datajud_abrir_coleta(diretorio), siglas)
+  expect_named(datajud_abrir_coleta(diretorio), siglas)
 
-  repetidas <- datajud::datajud_coletar_processos(
+  repetidas <- datajud_coletar_processos(
     "todos", diretorio, assunto_codigo = c(899, 900, 4829), pausa = 0
   )
   expect_named(repetidas, siglas)
@@ -272,9 +272,9 @@ test_that("omitir tribunal coleta todos os endpoints com um cliente", {
 
 test_that("tribunais têm cursores independentes e retomam após falha", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
-  endpoint_trf <- datajud::aux_retorna_endpoint("TRF1")
-  endpoint_tjsp <- datajud::aux_retorna_endpoint("TJSP")
+  cliente <- datajud_cliente(chave_publica_teste())
+  endpoint_trf <- aux_retorna_endpoint("TRF1")
+  endpoint_tjsp <- aux_retorna_endpoint("TJSP")
   endpoints <- character()
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
@@ -292,14 +292,14 @@ test_that("tribunais têm cursores independentes e retomam após falha", {
   )
 
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       c("TRF01", "TRF1", "TJSP"), diretorio, assunto_codigo = 899, max_active = 1L,
       size = 1, pausa = 0, cliente = cliente
     ),
     "TRF1", class = "datajud_erro_coleta_interrompida"
   )
   expect_identical(endpoints, c(endpoint_trf, endpoint_trf, endpoint_tjsp))
-  parciais <- datajud::datajud_abrir_coleta(diretorio)
+  parciais <- datajud_abrir_coleta(diretorio)
   expect_identical(parciais$TRF1$metadados$estado, "parcial")
   expect_identical(parciais$TJSP$metadados$estado, "completa")
   checksum <- parciais$TRF1$paginas[[1]]$checksum_md5
@@ -312,7 +312,7 @@ test_that("tribunais têm cursores independentes e retomam após falha", {
     },
     .package = "datajud"
   )
-  retomadas <- datajud::datajud_coletar_processos(
+  retomadas <- datajud_coletar_processos(
     c("TRF1", "TJSP"), diretorio, assunto_codigo = 899, max_active = 1L,
     size = 1, pausa = 0, cliente = cliente
   )
@@ -340,7 +340,7 @@ test_that("contagem acumulada pode ultrapassar o máximo do tipo integer", {
 
 test_that("limite de registros não grava hits além do solicitado", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   respostas <- list(
     resposta_coleta_ndjson(
       c("id-1", "id-2", "id-3"),
@@ -374,7 +374,7 @@ test_that("limite de registros não grava hits além do solicitado", {
     .package = "datajud"
   )
 
-  limitada <- datajud::datajud_coletar_processos(
+  limitada <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -394,7 +394,7 @@ test_that("limite de registros não grava hits além do solicitado", {
     list(1001L, "id-2")
   )
 
-  concluida <- datajud::datajud_coletar_processos(
+  concluida <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -421,7 +421,7 @@ test_that("limite de registros não grava hits além do solicitado", {
 test_that("falha intermediária é registrada e retomada sem duplicar página", {
   diretorio <- withr::local_tempdir()
   chave <- chave_publica_teste()
-  cliente <- datajud::datajud_cliente(chave)
+  cliente <- datajud_cliente(chave)
   pagina_1 <- resposta_coleta_ndjson(
     "id-1",
     list(list(1000, "id-1")),
@@ -442,7 +442,7 @@ test_that("falha intermediária é registrada e retomada sem duplicar página", 
   )
 
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP",
       diretorio,
       assunto_codigo = 899,
@@ -476,7 +476,7 @@ test_that("falha intermediária é registrada e retomada sem duplicar página", 
     aguardar_proxima_pagina = function(pausa) invisible(NULL),
     .package = "datajud"
   )
-  retomada <- datajud::datajud_coletar_processos(
+  retomada <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -499,7 +499,7 @@ test_that("falha intermediária é registrada e retomada sem duplicar página", 
 
 test_that("consulta incompatível e checksum alterado falham antes da rede", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   chamadas <- 0L
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
@@ -513,7 +513,7 @@ test_that("consulta incompatível e checksum alterado falham antes da rede", {
     },
     .package = "datajud"
   )
-  coleta <- datajud::datajud_coletar_processos(
+  coleta <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -525,7 +525,7 @@ test_that("consulta incompatível e checksum alterado falham antes da rede", {
   expect_identical(coleta$metadados$estado, "limite_paginas")
 
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP",
       diretorio,
       assunto_codigo = 900,
@@ -540,7 +540,7 @@ test_that("consulta incompatível e checksum alterado falham antes da rede", {
 
   writeLines("conteúdo alterado", coleta$arquivos[[1]], useBytes = TRUE)
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP",
       diretorio,
       assunto_codigo = 899,
@@ -556,7 +556,7 @@ test_that("consulta incompatível e checksum alterado falham antes da rede", {
 
 test_that("cursor não adjacente repetido interrompe um ciclo", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   respostas <- list(
     resposta_coleta_ndjson(
       "id-1", list(list(1000, "id-a")), 10L, "gte"
@@ -579,7 +579,7 @@ test_that("cursor não adjacente repetido interrompe um ciclo", {
   )
 
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP",
       diretorio,
       assunto_codigo = 899,
@@ -599,7 +599,7 @@ test_that("cursor não adjacente repetido interrompe um ciclo", {
 
 test_that("processo repetido na fronteira não é gravado novamente", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   respostas <- list(
     resposta_coleta_ndjson(
       c("id-1", "id-2"),
@@ -625,7 +625,7 @@ test_that("processo repetido na fronteira não é gravado novamente", {
   )
 
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP",
       diretorio,
       assunto_codigo = 899,
@@ -644,7 +644,7 @@ test_that("processo repetido na fronteira não é gravado novamente", {
 
 test_that("página órfã atômica é reconciliada antes da retomada", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
       resposta_coleta_ndjson(
@@ -653,7 +653,7 @@ test_that("página órfã atômica é reconciliada antes da retomada", {
     },
     .package = "datajud"
   )
-  datajud::datajud_coletar_processos(
+  datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -678,7 +678,7 @@ test_that("página órfã atômica é reconciliada antes da retomada", {
     aguardar_proxima_pagina = function(pausa) invisible(NULL),
     .package = "datajud"
   )
-  coleta <- datajud::datajud_coletar_processos(
+  coleta <- datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -700,9 +700,9 @@ test_that("página órfã atômica é reconciliada antes da retomada", {
 })
 
 test_that("coleta valida diretório, limites, retomada e manifesto", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", character(), assunto_codigo = 899, cliente = cliente
     ),
     "diretorio"
@@ -710,7 +710,7 @@ test_that("coleta valida diretório, limites, retomada e manifesto", {
   arquivo <- tempfile()
   writeLines("não é diretório", arquivo)
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", arquivo, assunto_codigo = 899, cliente = cliente
     ),
     "não é uma pasta"
@@ -718,46 +718,46 @@ test_that("coleta valida diretório, limites, retomada e manifesto", {
   preenchido <- withr::local_tempdir()
   writeLines("arquivo alheio", file.path(preenchido, "dados.txt"))
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", preenchido, assunto_codigo = 899, cliente = cliente
     ),
     "não está vazio"
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", tempfile(), assunto_codigo = 899,
       limite_registros = 0, cliente = cliente
     ),
     "limite_registros"
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", tempfile(), assunto_codigo = 899,
       limite_paginas = -Inf, cliente = cliente
     ),
     "limite_paginas"
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       c("todos", "TJSP"), tempfile(), assunto_codigo = 899, cliente = cliente
     ),
     "deve ser informado sozinho"
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       c("TJSP", "INEXISTENTE"), tempfile(), assunto_codigo = 899, cliente = cliente
     ),
     "Tribunal não encontrado"
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", tempfile(), assunto_codigo = 899,
       pausa = 61, cliente = cliente
     ),
     "pausa"
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", tempfile(), assunto_codigo = 899,
       retomar = NA, cliente = cliente
     ),
@@ -771,11 +771,11 @@ test_that("coleta valida diretório, limites, retomada e manifesto", {
     },
     .package = "datajud"
   )
-  datajud::datajud_coletar_processos(
+  datajud_coletar_processos(
     "TJSP", diretorio, assunto_codigo = 899, pausa = 0, cliente = cliente
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", diretorio, assunto_codigo = 899,
       pausa = 0, retomar = FALSE, cliente = cliente
     ),
@@ -791,7 +791,7 @@ test_that("coleta valida diretório, limites, retomada e manifesto", {
     null = "null"
   )
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", diretorio, assunto_codigo = 899,
       pausa = 0, cliente = cliente
     ),
@@ -802,7 +802,7 @@ test_that("coleta valida diretório, limites, retomada e manifesto", {
 
 test_that("validador rejeita adulterações estruturais do manifesto", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
       resposta_coleta_ndjson(
@@ -811,7 +811,7 @@ test_that("validador rejeita adulterações estruturais do manifesto", {
     },
     .package = "datajud"
   )
-  datajud::datajud_coletar_processos(
+  datajud_coletar_processos(
     "TJSP",
     diretorio,
     assunto_codigo = 899,
@@ -927,20 +927,20 @@ test_that("leitura e escrita defensivas rejeitam arquivos inválidos", {
 
 test_that("coleta completa rejeita página órfã posterior", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
       resposta_coleta_ndjson(character(), list(), 0L)
     },
     .package = "datajud"
   )
-  datajud::datajud_coletar_processos(
+  datajud_coletar_processos(
     "TJSP", diretorio, assunto_codigo = 899, pausa = 0, cliente = cliente
   )
   writeLines("{}", file.path(diretorio, "pagina-000001.ndjson"))
 
   expect_error(
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       "TJSP", diretorio, assunto_codigo = 899, pausa = 0, cliente = cliente
     ),
     "coleta completa.*páginas órfãs",
@@ -950,7 +950,7 @@ test_that("coleta completa rejeita página órfã posterior", {
 
 test_that("backup do manifesto é restaurado antes da retomada", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   chamadas <- 0L
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
@@ -959,14 +959,14 @@ test_that("backup do manifesto é restaurado antes da retomada", {
     },
     .package = "datajud"
   )
-  coleta <- datajud::datajud_coletar_processos(
+  coleta <- datajud_coletar_processos(
     "TJSP", diretorio, assunto_codigo = 899, pausa = 0, cliente = cliente
   )
   backup <- paste0(coleta$manifesto, ".anterior")
   expect_true(file.rename(coleta$manifesto, backup))
   expect_false(file.exists(coleta$manifesto))
 
-  retomada <- datajud::datajud_coletar_processos(
+  retomada <- datajud_coletar_processos(
     "TJSP", diretorio, assunto_codigo = 899, pausa = 0, cliente = cliente
   )
 
@@ -978,12 +978,12 @@ test_that("backup do manifesto é restaurado antes da retomada", {
 
 test_that("progresso distingue falhas, retomada e processos já gravados", {
   diretorio <- withr::local_tempdir()
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   withr::local_options(list(cli.num_colors = 1L, cli.width = 120L))
   primeira <- TRUE
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
-      if (endpoint == datajud::aux_retorna_endpoint("TRF1")) {
+      if (endpoint == aux_retorna_endpoint("TRF1")) {
         if (is.null(query$search_after)) {
           return(resposta_coleta_ndjson("a", list(list(1000, "a")), 2L, "gte"))
         }
@@ -995,7 +995,7 @@ test_that("progresso distingue falhas, retomada e processos já gravados", {
     .package = "datajud"
   )
   coletar <- function(verboso = TRUE) {
-    datajud::datajud_coletar_processos(
+    datajud_coletar_processos(
       c("TRF1", "TJSP"), diretorio, assunto_codigo = 899, max_active = 1L,
       size = 1, pausa = 0, cliente = cliente, verboso = verboso
     )
@@ -1019,7 +1019,7 @@ test_that("progresso distingue falhas, retomada e processos já gravados", {
 })
 
 test_that("a antiga posição do cliente segue válida na coleta", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) {
       expect_identical(cliente$api_key, chave_publica_teste())
@@ -1027,7 +1027,7 @@ test_that("a antiga posição do cliente segue válida na coleta", {
     },
     .package = "datajud"
   )
-  resultado <- suppressMessages(datajud::datajud_coletar_processos(
+  resultado <- suppressMessages(datajud_coletar_processos(
     "TJSP", withr::local_tempdir(), 899, NULL, NULL, 1, Inf, Inf, 0, TRUE, FALSE, cliente
   ))
   expect_equal(resultado$metadados$registros, 1)
@@ -1053,9 +1053,9 @@ test_that("coleta repete a mesma página após sobrecarga e timeout", {
     httr2::response(headers = list(`Content-Type` = "application/json"),
                     body = charToRaw(datajud:::serializar_objeto_coleta(dados)))
   })
-  x <- datajud::datajud_coletar_processos(
+  x <- datajud_coletar_processos(
     "TJMG", withr::local_tempdir(), assunto_codigo = 899, size = 1,
-    pausa = 0, cliente = datajud::datajud_cliente(chave_publica_teste()),
+    pausa = 0, cliente = datajud_cliente(chave_publica_teste()),
     verboso = FALSE
   )
   expect_equal(esperas, c(65, 20, 40, 80))

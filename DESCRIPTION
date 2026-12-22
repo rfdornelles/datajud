@@ -1,6 +1,6 @@
 Package: datajud
 Title: Cliente R: API Pública Datajud
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: 
     person("Rodrigo", "Dornelles", , "rodornelles@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0003-3709-4760"))
@@ -19,17 +19,18 @@ Imports:
     httr2,
     jsonlite,
     lubridate,
+    ps (>= 1.7.0),
     purrr,
     Rcpp,
     rlang,
     stringi,
     stringr,
     tibble,
+    withr,
     xml2
 LinkingTo: Rcpp, rapidjsonr
 Depends: 
     R (>= 4.1.0)
-LazyData: true
 Config/roxygen2/version: 8.0.0
 Suggests:
     covr,
@@ -37,7 +38,6 @@ Suggests:
     pkgload,
     processx,
     rmarkdown,
-    testthat (>= 3.0.0),
-    withr
+    testthat (>= 3.2.0)
 Config/testthat/edition: 3
 VignetteBuilder: knitr

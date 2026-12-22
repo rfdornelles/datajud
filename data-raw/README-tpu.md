@@ -1,6 +1,6 @@
 # Atualização das TPU
 
-Os datasets `datajud_assuntos` e `datajud_classes` são cópias locais das
+Os catálogos internos em `inst/catalogos/`, `datajud_assuntos` e `datajud_classes`, são cópias locais das
 planilhas oficiais do [SGT/CNJ](https://www.cnj.jus.br/sgt/versoes.php).
 O pacote nunca consulta o SGT durante o carregamento ou uso dos datasets.
 

@@ -1,3 +1,19 @@
+# datajud 0.2.0
+
+* **Mudança incompatível.** As duas funções públicas são `datajud_baixar()` e
+  `datajud_ler()`. O [guia de migração](COMPATIBILIDADE.md#migração-para-020)
+  mostra a equivalência dos nomes e argumentos anteriores.
+* A amostra informa o limite de 100 registros. `tudo = TRUE` salva as páginas
+  e retoma automaticamente. Tribunais, números CNJ e períodos com as duas
+  datas explícitas podem usar até quatro sessões simultâneas por padrão.
+* A leitura aceita pastas antigas, seleção de páginas e colunas, resumos,
+  falhas e processamento por página. A leitura completa estima a memória.
+* Movimentos incluem `id`. Os leitores em lote mantêm registros distintos de
+  mesmo número CNJ e o esquema das tabelas vazias.
+* A seed local padrão é 123. O estado do R é restaurado ao sair.
+* A Wiki só é consultada quando a API recusa a chave pública gerenciada.
+  Uma verificação semanal propõe atualizações por pull request com revisão manual.
+
 # datajud 0.1.0
 
 * `datajud_coletar_processos()` repete automaticamente a página em caso de

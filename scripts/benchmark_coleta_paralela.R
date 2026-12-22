@@ -1,5 +1,5 @@
 # Executar na raiz com o pacote instalado. Usa apenas a interface local.
-library(datajud)
+pkgload::load_all(quiet = TRUE)
 source("tests/testthat/helper-fixtures.R")
 source("tests/testthat/helper-servidor.R")
 

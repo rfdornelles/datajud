@@ -2,7 +2,7 @@
 
 grupos_tribunais_datajud <- function() {
   list(
-    todos = unique(datajud::tribunais$tipo),
+    todos = unique(catalogo_local("tribunais")$tipo),
     justica_comum = c("Estadual", "Federal"),
     estadual = "Estadual",
     federal = "Federal",
@@ -13,21 +13,6 @@ grupos_tribunais_datajud <- function() {
   )
 }
 
-#' Listar tribunais por grupo
-#'
-#' Seleciona localmente os endpoints de tribunais por ramo da Justiça. O grupo
-#' `justica_comum` reúne Justiça Estadual e Justiça Federal. É possível informar
-#' mais de um grupo; tribunais repetidos são devolvidos uma única vez.
-#'
-#' @param grupo Um ou mais grupos entre `todos`, `justica_comum`, `estadual`,
-#'   `federal`, `eleitoral`, `superiores`, `trabalho` e `militar_estadual`.
-#'
-#' @return Tibble com nome, sigla, tipo e URL dos tribunais selecionados.
-#' @export
-#'
-#' @examples
-#' datajud_listar_tribunais("justica_comum")
-#' datajud_listar_tribunais(c("eleitoral", "trabalho"))
 datajud_listar_tribunais <- function(grupo = "todos") {
   grupos <- grupos_tribunais_datajud()
   valido <- is.character(grupo) &&
@@ -51,7 +36,7 @@ datajud_listar_tribunais <- function(grupo = "todos") {
   }
 
   tipos <- unique(unlist(grupos[unique(grupo)], use.names = FALSE))
-  datajud::tribunais |>
+  catalogo_local("tribunais") |>
     dplyr::filter(.data$tipo %in% tipos) |>
     tibble::as_tibble()
 }

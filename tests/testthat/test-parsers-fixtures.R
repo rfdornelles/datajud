@@ -3,8 +3,8 @@ test_that("fixture válida pode ser lida por processo e movimentos", {
 
   processo <- NULL
   movimentos <- NULL
-  capture.output(processo <- datajud::datajud_ler_processo(list(dados)))
-  capture.output(movimentos <- datajud::datajud_ler_movimentacoes(list(dados)))
+  capture.output(processo <- datajud_ler_processo(list(dados)))
+  capture.output(movimentos <- datajud_ler_movimentacoes(list(dados)))
 
   expect_s3_class(processo, "tbl_df")
   expect_equal(nrow(processo), 1L)
@@ -20,8 +20,8 @@ test_that("fixture válida pode ser lida por processo e movimentos", {
 
 test_that("assuntos múltiplos não duplicam processos e podem ser desaninados", {
   dados <- carregar_fixture("resposta_processo_multiplos_assuntos.json")
-  processos <- datajud::datajud_ler_processo(list(dados))
-  assuntos <- datajud::datajud_desaninhar_assuntos(processos)
+  processos <- datajud_ler_processo(list(dados))
+  assuntos <- datajud_desaninhar_assuntos(processos)
 
   expect_equal(nrow(processos), 1L)
   expect_s3_class(processos$assuntos[[1]], "tbl_df")
@@ -32,7 +32,7 @@ test_that("assuntos múltiplos não duplicam processos e podem ser desaninados",
 
 test_that("processo sem movimentos retorna esquema vazio", {
   dados <- carregar_fixture("resposta_processo_multiplos_assuntos.json")
-  movimentos <- datajud::datajud_ler_movimentacoes(list(dados))
+  movimentos <- datajud_ler_movimentacoes(list(dados))
 
   expect_s3_class(movimentos, "tbl_df")
   expect_equal(nrow(movimentos), 0L)
@@ -43,7 +43,7 @@ test_that("movimentos com campos opcionais ausentes mantêm o esquema", {
   dados <- carregar_fixture("resposta_processo_valida.json")
   dados$`_source`$movimentos <- list(list(codigo = 7L, nome = "Distribuição"))
 
-  movimentos <- datajud::datajud_ler_movimentacoes(list(dados))
+  movimentos <- datajud_ler_movimentacoes(list(dados))
 
   expect_equal(nrow(movimentos), 1L)
   expect_true(all(c("datahora_movimento", "codigo_tabelado",
@@ -55,7 +55,7 @@ test_that("id ausente é rejeitado pelo parser de processos", {
   dados <- carregar_fixture("resposta_processo_valida.json")
   dados$`_source`$id <- NULL
 
-  expect_error(datajud::datajud_ler_processo(list(dados)), "campo id é obrigatório")
+  expect_error(datajud_ler_processo(list(dados)), "campo id é obrigatório")
 })
 
 test_that("fixtures de cardinalidade e campos opcionais ficam disponíveis", {

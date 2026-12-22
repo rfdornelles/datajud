@@ -9,7 +9,8 @@ nova_sessao_coleta <- function(cliente) {
   callr::r_session$new(op, wait = FALSE)
 }
 
-executar_tribunal_remoto <- function(args, fonte, exibir) {
+executar_tribunal_remoto <- function(args, fonte, exibir, seed = 123L) {
+  withr::local_seed(seed)
   if (!is.null(fonte) && !"datajud" %in% loadedNamespaces()) {
     pkgload::load_all(fonte, compile = FALSE, quiet = TRUE, helpers = FALSE)
   }
@@ -33,13 +34,17 @@ executar_tribunal_remoto <- function(args, fonte, exibir) {
 
 coletar_em_paralelo <- function(coletas, diretorio, consulta, consulta_hash,
                                 limite_registros, limite_paginas, pausa,
-                                retomar, cliente, progresso, max_active) {
+                                retomar, cliente, progresso, max_active,
+                                tarefas = NULL, seed = 123L) {
   siglas <- names(coletas)
+  if (is.null(tarefas)) {
+    tarefas <- lapply(siglas, function(s) list(tribunal = s, consulta = consulta, hash = consulta_hash))
+  }
   pastas <- file.path(diretorio, siglas)
   # Validar coletas existentes antes de abrir conexoes ou resolver a chave.
   for (i in which(dir.exists(pastas))) {
     pronto <- coletar_processos_tribunal(
-      siglas[i], pastas[i], consulta, consulta_hash, limite_registros,
+      tarefas[[i]]$tribunal, pastas[i], tarefas[[i]]$consulta, tarefas[[i]]$hash, limite_registros,
       limite_paginas, pausa, retomar, cliente, NULL, preparar = TRUE
     )
     if (!is.null(pronto)) {
@@ -114,7 +119,7 @@ coletar_em_paralelo <- function(coletas, diretorio, consulta, consulta_hash,
           if (geracao == 0L) {
             # Confirma a nova chave sem baixar registros. Trabalhadores antigos
             # retomam suas páginas pela nova sessão, sem transportar a chave no IPC.
-            requisitar_api_datajud(cliente, aux_retorna_endpoint(siglas[i]), list(size = 0L))
+            requisitar_api_datajud(cliente, aux_retorna_endpoint(tarefas[[i]]$tribunal), list(size = 0L))
             cliente$api_key <- chave_automatica()
             geracao <- 1L
           }
@@ -153,12 +158,13 @@ coletar_em_paralelo <- function(coletas, diretorio, consulta, consulta_hash,
         )
       }
       args <- list(
-        tribunal = siglas[i], diretorio = pastas[i], consulta = consulta,
-        consulta_hash = consulta_hash, limite_registros = limite_registros,
+        tribunal = tarefas[[i]]$tribunal, diretorio = pastas[i], consulta = tarefas[[i]]$consulta,
+        consulta_hash = tarefas[[i]]$hash, limite_registros = limite_registros,
         limite_paginas = limite_paginas, pausa = pausa, retomar = TRUE,
-        cliente = config, progresso = NULL, endpoint = aux_retorna_endpoint(siglas[i])
+        cliente = config, progresso = NULL, endpoint = aux_retorna_endpoint(tarefas[[i]]$tribunal)
       )
-      s$call(executar_tribunal_remoto, list(args, fonte, !is.null(progresso)))
+      s$call(executar_tribunal_remoto, list(args, fonte, !is.null(progresso),
+        (as.double(seed) + i - 1) %% .Machine$integer.max))
     }
     if (!is.null(progresso) && interactive() && Sys.time() >= proximo_painel) {
       painel_coleta(progresso)

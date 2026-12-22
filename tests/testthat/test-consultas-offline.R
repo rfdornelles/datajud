@@ -1,23 +1,23 @@
 test_that("pesquisa valida argumentos antes da rede", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
 
-  expect_error(datajud::datajud_pesquisar_processos(
+  expect_error(datajud_pesquisar_processos(
     tribunal = "TJSP", cliente = cliente
   ), "ao menos um filtro")
-  expect_error(datajud::datajud_pesquisar_processos(
+  expect_error(datajud_pesquisar_processos(
     tribunal = "TJSP", classe_codigo = 1, size = 0, cliente = cliente
   ), "entre 1 e 10000")
-  expect_error(datajud::datajud_pesquisar_processos(
+  expect_error(datajud_pesquisar_processos(
     tribunal = "TJSP", classe_codigo = 1, size = 1.5, cliente = cliente
   ), "inteiro")
-  expect_error(datajud::datajud_pesquisar_processos(
+  expect_error(datajud_pesquisar_processos(
     tribunal = "TJSP", classe_codigo = 1, cliente = list()
   ), "datajud_cliente")
 })
 
 test_that("pesquisa usa transporte comum e não devolve credenciais", {
   chave <- chave_publica_teste(2)
-  cliente <- datajud::datajud_cliente(chave)
+  cliente <- datajud_cliente(chave)
   requisicao_capturada <- NULL
   corpo <- jsonlite::toJSON(list(
     hits = list(
@@ -38,7 +38,7 @@ test_that("pesquisa usa transporte comum e não devolve credenciais", {
     )
   })
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     tribunal = "TJSP", classe_codigo = 1116, cliente = cliente
   )
 
@@ -64,7 +64,7 @@ test_that("pesquisa usa transporte comum e não devolve credenciais", {
 })
 
 test_that("consulta por processo usa resposta HTTP simulada", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   processo <- "0000102-03.2004.8.26.0000"
   corpo <- jsonlite::toJSON(list(
     hits = list(hits = list(list(`_source` = list(
@@ -89,7 +89,7 @@ test_that("consulta por processo usa resposta HTTP simulada", {
 test_that("transporte valida consultas e corpos JSON", {
   serializar <- getFromNamespace("serializar_query_datajud", "datajud")
   requisitar <- getFromNamespace("requisitar_api_datajud", "datajud")
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
 
   expect_error(serializar("JSON montado manualmente"), "lista R")
 
@@ -123,7 +123,7 @@ test_that("obtenção da chave também usa o transporte comum", {
     )
   })
 
-  expect_identical(datajud::obter_chave_publica_cnj(), chave)
+  expect_identical(obter_chave_publica_cnj(), chave)
   expect_identical(requisicao_capturada$method, "GET")
   expect_false("Authorization" %in% names(requisicao_capturada$headers))
 })
@@ -141,19 +141,19 @@ test_that("extração alternativa da chave não captura texto da navegação", {
     )
   })
 
-  expect_identical(datajud::obter_chave_publica_cnj(), chave)
+  expect_identical(obter_chave_publica_cnj(), chave)
 })
 
 test_that("identificação de tribunal cobre ramos e estados", {
   estados <- sprintf("%02d", 1:27)
   processos <- paste0("0000000-00.2024.8.", estados, ".0000")
-  resultados <- lapply(processos, datajud::aux_identifica_tribunal)
+  resultados <- lapply(processos, aux_identifica_tribunal)
 
   expect_length(resultados, 27L)
   expect_true(all(vapply(resultados, length, integer(1)) == 2L))
-  invisible(try(datajud::aux_identifica_tribunal("0000000-00.2024.1.00.0000"), silent = TRUE))
-  invisible(try(datajud::aux_identifica_tribunal("0000000-00.2024.2.00.0000"), silent = TRUE))
-  invisible(try(datajud::aux_identifica_tribunal("0000000-00.2024.3.00.0000"), silent = TRUE))
-  invisible(try(datajud::aux_identifica_tribunal("0000000-00.2024.4.01.0000"), silent = TRUE))
-  invisible(try(datajud::aux_identifica_tribunal("0000000-00.2024.5.01.0000"), silent = TRUE))
+  invisible(try(aux_identifica_tribunal("0000000-00.2024.1.00.0000"), silent = TRUE))
+  invisible(try(aux_identifica_tribunal("0000000-00.2024.2.00.0000"), silent = TRUE))
+  invisible(try(aux_identifica_tribunal("0000000-00.2024.3.00.0000"), silent = TRUE))
+  invisible(try(aux_identifica_tribunal("0000000-00.2024.4.01.0000"), silent = TRUE))
+  invisible(try(aux_identifica_tribunal("0000000-00.2024.5.01.0000"), silent = TRUE))
 })

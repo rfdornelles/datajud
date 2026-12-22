@@ -63,10 +63,6 @@ resumir_assuntos <- function(x) {
   paste0(x$codigo, " / ", x$nome, collapse = " | ")
 }
 
-#' Desaninha os assuntos estruturados dos processos
-#' @param dados Tabela de processos.
-#' @return Tibble com uma linha por associação.
-#' @export
 datajud_desaninhar_assuntos <- function(dados) {
   if (!is.data.frame(dados) || !all(c("id", "assuntos") %in% names(dados))) {
     cli::cli_abort("dados deve conter as colunas id e assuntos.")
@@ -76,10 +72,6 @@ datajud_desaninhar_assuntos <- function(dados) {
   tibble::tibble(id = rep(dados$id, quantidades), codigo = assuntos$codigo, nome = assuntos$nome)
 }
 
-#' Lê os dados de processos retornados pelo Datajud
-#' @param base Lista de hits ou resultado do Datajud.
-#' @return Uma linha por registro.
-#' @export
 datajud_ler_processo <- function(base) {
   x <- fontes_leitura(base)
   assuntos <- lapply(x, function(f) tabela_assuntos(f[["assuntos"]]))
@@ -110,11 +102,6 @@ primeiro_objeto <- function(x) {
   if (!length(x) || !is.null(names(x))) x else x[[1L]]
 }
 
-#' Lê as movimentações de processos retornadas pelo Datajud
-#' @param base Lista de hits ou resultado do Datajud.
-#' @return Tabela ordenada dentro de cada processo.
-#' @importFrom rlang .data
-#' @export
 datajud_ler_movimentacoes <- function(base) {
   x <- fontes_leitura(base)
   grupos <- lapply(x, `[[`, "movimentos")

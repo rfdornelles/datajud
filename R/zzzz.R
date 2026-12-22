@@ -3,4 +3,6 @@
 
 #' @useDynLib datajud, .registration = TRUE
 #' @importFrom Rcpp evalCpp
+#' @importFrom tibble as_tibble
+#' @importFrom rlang .data
 NULL

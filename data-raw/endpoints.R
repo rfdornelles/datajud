@@ -49,4 +49,4 @@ tribunais <- df_endpoints |>
   tibble::as_tibble()
 
 ## exportar o dado
-usethis::use_data(tribunais, overwrite = TRUE)
+save(tribunais, file = "inst/catalogos/tribunais.rda", version = 2)

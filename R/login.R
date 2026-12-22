@@ -68,11 +68,6 @@ extrair_chave_publica_cnj <- function(html) {
   chave
 }
 
-#' Obtém a chave pública vigente na Wiki do CNJ
-#'
-#' @param url URL da página oficial de acesso da API.
-#' @return A chave pública como caractere de comprimento um.
-#' @export
 obter_chave_publica_cnj <- function(
     url = "https://datajud-wiki.cnj.jus.br/api-publica/acesso/") {
   resposta <- executar_requisicao_http(url = url, timeout = 20)
@@ -80,17 +75,6 @@ obter_chave_publica_cnj <- function(
   extrair_chave_publica_cnj(httr2::resp_body_string(resposta))
 }
 
-#' Cria um cliente explícito para a API do Datajud
-#'
-#' @param api_key Chave pública da API. Quando omitida, usa `DATAJUD_API_KEY`,
-#'   depois a chave local. A Wiki só é consultada se a API recusar a chave automática.
-#' @param email E-mail opcional para identificação no User-Agent. Quando omitido,
-#'   usa `DATAJUD_EMAIL`.
-#' @param timeout Tempo máximo de espera de cada requisição, em segundos.
-#'   O padrão é 180 segundos (3 minutos).
-#' @param max_tentativas Número máximo de tentativas reservado ao cliente HTTP.
-#' @return Um objeto da classe `datajud_cliente`.
-#' @export
 datajud_cliente <- function(api_key = NULL, email = NULL, timeout = 180,
                             max_tentativas = 3) {
   chave <- if (is.null(api_key)) Sys.getenv("DATAJUD_API_KEY", unset = "") else api_key
