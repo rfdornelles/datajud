@@ -386,9 +386,9 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
       } else if (inherits(tentativa, "datajud_erro_conteudo")) {
         "Timeout da pesquisa"
       } else {
-        "Falha de conexão"
+        "Falha de conex\u00E3o"
       }
-      aviso <- paste0(motivo, ". Nova tentativa da página ", numero, " em ", segundos, " s.")
+      aviso <- paste0(motivo, ". Nova tentativa da p\u00E1gina ", numero, " em ", segundos, " s.")
       if (!is.null(evento)) evento("espera", aviso)
       if (!is.null(progresso)) cli::cli_alert_warning("{tribunal} | {aviso}")
       aguardar_proxima_pagina(segundos)
