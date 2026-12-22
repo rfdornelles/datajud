@@ -13,17 +13,18 @@ normalizar_base_leitura <- function(base) {
       )
     ))
   }
+  if (is.null(base)) return(list())
   if (!is.list(base)) {
     cli::cli_abort(
       "{.arg base} deve ser uma lista ou um objeto `datajud_resultado`."
     )
   }
-  base
+  Filter(Negate(is.null), base)
 }
 
 esquema_movimentos_vazio <- function() {
   tibble::tibble(
-    tribunal = character(), numero_processo = character(),
+    id = character(), tribunal = character(), numero_processo = character(),
     datahora_movimento = as.POSIXct(character(), tz = "UTC"),
     codigo_tpu = integer(), nome_movimento = character(),
     codigo_tabelado = integer(), descricao_tabelado = character(),
@@ -70,7 +71,7 @@ ler_movimentos <- function(item) {
 
   tabela_movimentos <- tabela_movimentos |>
     dplyr::mutate(
-      tribunal = tribunal,
+      id = item$id, tribunal = tribunal,
       numero_processo = numero_processo,
       datahora_movimento = lubridate::as_datetime(
         .data$datahora_movimento,
@@ -78,7 +79,7 @@ ler_movimentos <- function(item) {
     ) |>
     dplyr::arrange(.data$datahora_movimento) |>
     dplyr::relocate(dplyr::all_of(c(
-      "tribunal", "numero_processo", "datahora_movimento"
+      "id", "tribunal", "numero_processo", "datahora_movimento"
     )))
 
     return(tabela_movimentos)
@@ -158,6 +159,7 @@ datajud_desaninhar_assuntos <- function(dados) {
   if (!is.data.frame(dados) || !"assuntos" %in% names(dados)) {
     stop("dados deve conter a coluna assuntos")
   }
+  if (!nrow(dados)) return(tibble::tibble(id = character(), codigo = integer(), nome = character()))
   purrr::map_dfr(seq_len(nrow(dados)), function(i) {
     assuntos <- dados$assuntos[[i]]
     if (!is.data.frame(assuntos) || nrow(assuntos) == 0L) {
@@ -201,6 +203,7 @@ datajud_desaninhar_assuntos <- function(dados) {
 
 datajud_ler_processo <- function(base) {
   base <- normalizar_base_leitura(base)
+  if (!length(base)) return(ler_processo(list(`_source` = list(id = "vazio")))[0, ])
 
 # retornando os metadados do processo
   resposta <- purrr::map_df(
@@ -247,6 +250,7 @@ datajud_ler_processo <- function(base) {
 
 datajud_ler_movimentacoes <- function(base) {
   base <- normalizar_base_leitura(base)
+  if (!length(base)) return(esquema_movimentos_vazio())
 
   # retornando os metadados do processo
   resposta <- purrr::map_df(
