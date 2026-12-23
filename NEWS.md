@@ -1,3 +1,7 @@
+# datajud 0.2.1
+
+* A leitura aceita códigos numéricos enviados como texto entre páginas. Valores inválidos geram aviso e NA, preservando a linha e o arquivo original. Datas recebem uma segunda tentativa de conversão.
+
 # datajud 0.2.0
 
 * **Mudança incompatível.** As duas funções públicas são `datajud_baixar()` e
