@@ -1,5 +1,7 @@
 # datajud 0.2.1
 
+* A leitura em consoles interativos mostra barra, percentual, páginas, processos, velocidade, tempo restante estimado e ocorrências. Scripts recebem um resumo sem mensagens por página.
+
 * A leitura aceita códigos numéricos enviados como texto entre páginas. Valores inválidos geram aviso e NA, preservando a linha e o arquivo original. Datas recebem uma segunda tentativa de conversão.
 
 # datajud 0.2.0
