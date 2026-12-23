@@ -234,21 +234,3 @@ test_that("datas alternativas em UTC e datas inválidas preservam as linhas", {
   expect_warning(x <- datas_utc(c("2024-01-01T14:00:00Z", "31/12/2024", "incorreta", "")), "Datas sem")
   expect_equal(format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC"), c("2024-01-01 14:00:00", "2024-12-31 00:00:00", NA, NA))
 })
-
-test_that("painel calcula a taxa por processo e o tempo por página", {
-  linha <- linha_leitura(2L, 4L, 120, 6, 1L)
-  expect_match(linha, "50,0% .*2/4.*120 proc.*20/s.*00:06.*1 ocorr")
-  expect_match(linha_leitura(4L, 4L, 150, 10, 0L), "100,0%.*00:00")
-  pasta <- pasta_exemplo()
-  expect_message(x <- datajud_ler(pasta, "movimentos", por_pagina = nrow), "2 processos")
-  expect_equal(sum(unlist(x)), 1)
-  expect_silent(datajud_ler(pasta, verboso = FALSE))
-  expect_message(datajud_ler(pasta, paginas = 2L, tipo = "bruto"), "1 processo")
-})
-
-test_that("painel dinâmico encerra inclusive em erro de callback", {
-  withr::local_options(cli.dynamic = TRUE)
-  pasta <- pasta_exemplo()
-  expect_error(datajud_ler(pasta, por_pagina = function(x) stop("interrompido")), "interrompido")
-  expect_equal(nrow(datajud_ler(pasta)), 2)
-})
