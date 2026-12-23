@@ -211,3 +211,26 @@ test_that("períodos têm cursores paralelos independentes e retomáveis", {
   expect_equal(datajud_ler(baixar(), tipo = "resumo")$registros, c(2, 2))
   expect_equal(nrow(utils::read.table(file.path(pasta, "log"))), 4)
 })
+
+test_that("códigos em texto e inteiros coexistem na leitura de várias páginas", {
+  pagina <- function(id, codigo) {
+    hit <- list("_source" = list(id = id, classe = list(codigo = codigo),
+      assuntos = list(list(codigo = codigo)), movimentos = list(list(codigo = codigo))),
+      sort = list(1, id))
+    novo_datajud_resultado(list(hits = list(hits = list(hit),
+      total = list(value = 1L, relation = "eq"))), "TJMG", list())
+  }
+  x <- novo_download(list(pagina("a", 7L), pagina("b", " 008 ")), NULL, FALSE)
+  expect_equal(datajud_ler(x, verboso = FALSE)$classe_tpu, c(7, 8))
+  expect_equal(datajud_ler(x, "movimentos", verboso = FALSE)$codigo_tpu, c(7, 8))
+  expect_equal(datajud_ler(x, "assuntos", verboso = FALSE)$codigo, c(7, 8))
+  expect_identical(datajud_ler(x, "bruto", verboso = FALSE)[[2]][["_source"]]$classe$codigo, " 008 ")
+  expect_warning(v <- campo_codigo(list(list(codigo = "x"), list(codigo = 7L),
+    list(codigo = ""), list()), "codigo"), "Usando NA")
+  expect_equal(v, c(NA, 7, NA, NA))
+})
+
+test_that("datas alternativas em UTC e datas inválidas preservam as linhas", {
+  expect_warning(x <- datas_utc(c("2024-01-01T14:00:00Z", "31/12/2024", "incorreta", "")), "Datas sem")
+  expect_equal(format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC"), c("2024-01-01 14:00:00", "2024-12-31 00:00:00", NA, NA))
+})

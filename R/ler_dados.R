@@ -33,8 +33,18 @@ campo_texto <- function(itens, nome) {
 campo_codigo <- function(itens, nome) {
   valores <- lapply(itens, `[[`, nome)
   if (!length(valores)) return(integer())
-  unlist(lapply(valores, function(v) if (!length(v)) NA_integer_ else v[[1L]]),
-         use.names = FALSE)
+  # O mesmo campo pode chegar como inteiro em uma página e texto em outra.
+  x <- unlist(lapply(valores, function(v) if (!length(v)) NA_integer_ else v[[1L]]),
+              use.names = FALSE)
+  if (is.numeric(x)) return(x)
+  texto <- trimws(as.character(x))
+  numeros <- suppressWarnings(as.numeric(texto))
+  invalidos <- !is.na(texto) & nzchar(texto) & !is.finite(numeros)
+  if (any(invalidos)) {
+    cli::cli_warn("Valores de {nome} sem convers\\u00e3o num\\u00e9rica: {sum(invalidos)}. Usando NA. Consulte tipo = 'bruto'.")
+  }
+  numeros[!is.finite(numeros)] <- NA_real_
+  numeros
 }
 
 fontes_leitura <- function(base) {
@@ -50,7 +60,19 @@ datas_utc <- function(valores) {
   if (!length(valores) || all(is.na(valores))) {
     return(as.POSIXct(rep(NA_real_, length(valores)), origin = "1970-01-01", tz = "UTC"))
   }
-  lubridate::as_datetime(valores, tz = "UTC")
+  valores <- trimws(valores)
+  valores[valores == ""] <- NA_character_
+  datas <- suppressWarnings(lubridate::as_datetime(valores, tz = "UTC"))
+  pendentes <- is.na(datas) & !is.na(valores)
+  if (any(pendentes)) {
+    datas[pendentes] <- lubridate::parse_date_time(
+      valores[pendentes], orders = c("YmdHMS", "Ymd", "dmYHMS", "dmY"),
+      tz = "UTC", quiet = TRUE
+    )
+    falhas <- sum(is.na(datas) & pendentes)
+    if (falhas) cli::cli_warn("Datas sem convers\u00e3o: {falhas}. Usando NA. Consulte tipo = 'bruto'.")
+  }
+  datas
 }
 
 tabela_assuntos <- function(x) {
