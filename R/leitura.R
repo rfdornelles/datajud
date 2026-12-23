@@ -165,17 +165,29 @@ datajud_ler <- function(x = NULL, tipo = "processos", paginas = NULL, colunas = 
       estimar_leitura(partes, mapa, ler)
     }
   }
+  if (!n) {
+    if (!is.null(por_pagina)) return(list())
+    return(tabela_pagina(list(), tipo, colunas))
+  }
+  if (verboso) {
+    painel <- progresso_leitura(partes, mapa, nrow(falhas))
+    on.exit(painel$limpar(), add = TRUE)
+  }
   lotes <- lapply(seq_len(n), function(i) {
     lote <- ler(i)
-    if (verboso && (i == 1L || i %% 25L == 0L || i == n)) {
-      cli::cli_alert_info("P\u00e1gina {i} de {n} lida.")
-    }
-    if (is.null(por_pagina)) lote else por_pagina(lote)
+    resultado <- if (is.null(por_pagina)) lote else por_pagina(lote)
+    if (verboso) painel$pagina(i)
+    resultado
   })
-  if (!is.null(por_pagina)) return(lotes)
-  if (!n) return(tabela_pagina(list(), tipo, colunas))
-  if (tipo == "bruto") return(do.call(c, lotes))
-  dados <- dplyr::bind_rows(lotes)
-  if (verboso) cli::cli_alert_success("Linhas de {tipo}: {numero_coleta(nrow(dados))}.")
+  if (verboso && is.null(por_pagina)) painel$reunir()
+  dados <- if (!is.null(por_pagina)) lotes else if (tipo == "bruto") {
+    do.call(c, lotes)
+  } else {
+    dplyr::bind_rows(lotes)
+  }
+  if (verboso) {
+    painel$finalizar()
+    if (is.data.frame(dados)) cli::cli_alert_success("Linhas de {tipo}: {numero_coleta(nrow(dados))}.")
+  }
   dados
 }

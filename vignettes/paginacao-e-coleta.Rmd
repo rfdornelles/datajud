@@ -51,6 +51,15 @@ A cada dez páginas bem-sucedidas, recupera uma vaga até o limite configurado.
 O Datajud pode ser atualizado entre as páginas. Registre a data da coleta
 e acompanhe eventuais alterações nos resultados.
 
+## Acompanhar a leitura
+
+Em consoles com atualização dinâmica, a barra mostra a fração das páginas
+selecionadas já processadas. A taxa considera os processos de origem, mesmo
+ao ler movimentos. O tempo restante (ETA, em minutos e segundos) usa a média
+por página e inclui o tempo gasto na função de lote. A união final das tabelas
+é uma etapa separada. As ocorrências vêm do manifesto da coleta.
+Em scripts, o resumo substitui a barra. Use `verboso = FALSE` para silenciar o progresso.
+
 ## Ler por partes
 
 ```{r}
