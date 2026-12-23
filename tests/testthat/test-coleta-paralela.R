@@ -2,8 +2,8 @@ test_that("fila dinâmica respeita cursores, simultaneidade e ordem", {
   siglas <- c("TJAC", "TJAL", "TJAM", "TJAP", "TJBA")
   pasta <- servidor_coleta(siglas)
   file.create(file.path(pasta, "slow"))
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
-  x <- datajud::datajud_coletar_processos(
+  cliente <- datajud_cliente(chave_publica_teste())
+  x <- datajud_coletar_processos(
     diretorio = withr::local_tempdir(), assunto_codigo = 899, pausa = 0,
     size = 1, cliente = cliente
   )
@@ -20,7 +20,7 @@ test_that("fila dinâmica respeita cursores, simultaneidade e ordem", {
   }
   unlink(file.path(pasta, "slow"))
   writeLines("0", file.path(pasta, "delay"))
-  y <- datajud::datajud_coletar_processos(
+  y <- datajud_coletar_processos(
     diretorio = withr::local_tempdir(), assunto_codigo = 899, pausa = 0,
     size = 1, cliente = cliente, max_active = 1, verboso = FALSE
   )
@@ -34,10 +34,10 @@ test_that("falhas preservam páginas e retomam apenas os tribunais pendentes", {
   destino <- withr::local_tempdir()
   writeLines("503", file.path(pasta, "TJAC"))
   writeLines("429", file.path(pasta, "TJAL"))
-  coletar <- function(verboso) datajud::datajud_coletar_processos(
+  coletar <- function(verboso) datajud_coletar_processos(
     diretorio = destino, assunto_codigo = 899, pausa = 0,
     size = 1, max_active = 2, verboso = verboso,
-    cliente = datajud::datajud_cliente(chave_publica_teste(), max_tentativas = 1)
+    cliente = datajud_cliente(chave_publica_teste(), max_tentativas = 1)
   )
   log <- utils::capture.output(
     expect_error(coletar(TRUE), class = "datajud_erro_coleta_interrompida"),
@@ -46,7 +46,7 @@ test_that("falhas preservam páginas e retomam apenas os tribunais pendentes", {
   expect_false(any(grepl(chave_publica_teste(), log, fixed = TRUE)))
   expect_true(any(grepl("503", log)))
   expect_true(any(grepl("429", log)))
-  x <- datajud::datajud_abrir_coleta(destino)
+  x <- datajud_abrir_coleta(destino)
   expect_equal(x$TJAC$metadados$registros, 1)
   expect_equal(x$TJAM$metadados$registros, 2)
   unlink(file.path(pasta, c("TJAC", "TJAL")))
@@ -58,7 +58,7 @@ test_that("falhas preservam páginas e retomam apenas os tribunais pendentes", {
 
 test_that("max_active exige inteiro positivo finito", {
   for (n in list(0, -1, 1.5, Inf, NA, NULL, "4", c(1, 2))) {
-    expect_error(datajud::datajud_coletar_processos(
+    expect_error(datajud_coletar_processos(
       diretorio = tempfile(), assunto_codigo = 899, max_active = n
     ), "max_active")
   }
@@ -83,14 +83,14 @@ test_that("timeout e encerramento da sessão isolam o tribunal afetado", {
       }
     }, .package = "datajud"
   )
-  coletar <- function(timeout) datajud::datajud_coletar_processos(
+  coletar <- function(timeout) datajud_coletar_processos(
     diretorio = destino, assunto_codigo = 899, pausa = 0, size = 1,
-    max_active = 2, cliente = datajud::datajud_cliente(chave_publica_teste(),
+    max_active = 2, cliente = datajud_cliente(chave_publica_teste(),
                                                        timeout = timeout, max_tentativas = 1)
   )
   expect_error(coletar(10), class = "datajud_erro_coleta_interrompida")
   expect_true(all(vapply(sessoes, function(s) !s$is_alive(), logical(1))))
-  x <- datajud::datajud_abrir_coleta(destino)
+  x <- datajud_abrir_coleta(destino)
   expect_equal(x$TJAC$metadados$registros, 1)
   expect_equal(x$TJAM$metadados$registros, 2)
   destino <- withr::local_tempdir()
@@ -119,9 +119,9 @@ test_that("interrupção do coordenador encerra as sessões e permite retomar", 
       }
     }, .package = "datajud"
   )
-  coletar <- function() datajud::datajud_coletar_processos(
+  coletar <- function() datajud_coletar_processos(
     diretorio = destino, assunto_codigo = 899, pausa = 0.2,
-    size = 1, cliente = datajud::datajud_cliente(chave_publica_teste())
+    size = 1, cliente = datajud_cliente(chave_publica_teste())
   )
   expect_true(tryCatch(coletar(), interrupt = function(e) TRUE))
   expect_true(all(vapply(sessoes, function(s) !s$is_alive(), logical(1))))

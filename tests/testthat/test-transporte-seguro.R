@@ -11,7 +11,7 @@ erro_http_simulado <- function(status, cliente = NULL, corpo = "detalhe secreto"
 }
 
 test_that("status HTTP têm classes e mensagens acionáveis", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   casos <- list(
     `400` = c("datajud_erro_requisicao", "Revise os filtros"),
     `401` = c("datajud_erro_autenticacao", "Reconfigure DATAJUD_API_KEY"),
@@ -33,7 +33,7 @@ test_that("status HTTP têm classes e mensagens acionáveis", {
 })
 
 test_that("mensagens HTTP sanitizadas permanecem estáveis", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
 
   expect_snapshot({
     for (status in c(400L, 401L, 403L, 404L, 429L, 500L, 502L, 503L)) {
@@ -49,7 +49,7 @@ test_that("mensagens HTTP sanitizadas permanecem estáveis", {
 
 test_that("política repete apenas respostas transitórias", {
   criar <- getFromNamespace("criar_requisicao_http", "datajud")
-  cliente <- datajud::datajud_cliente(
+  cliente <- datajud_cliente(
     chave_publica_teste(),
     max_tentativas = 4
   )
@@ -72,7 +72,7 @@ test_that("política repete apenas respostas transitórias", {
 
 test_that("política respeita Retry-After", {
   criar <- getFromNamespace("criar_requisicao_http", "datajud")
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   requisicao <- criar("https://exemplo.org", cliente = cliente)
   resposta <- httr2::response(
     status_code = 429,
@@ -83,7 +83,7 @@ test_that("política respeita Retry-After", {
 })
 
 test_that("falhas de autenticação não iniciam renovação nem nova tentativa", {
-  cliente <- datajud::datajud_cliente(
+  cliente <- datajud_cliente(
     chave_publica_teste(2),
     max_tentativas = 5
   )
@@ -103,7 +103,7 @@ test_that("falhas de autenticação não iniciam renovação nem nova tentativa"
 
 test_that("erros não expõem URL, corpo nem credencial", {
   chave <- chave_publica_teste(3)
-  cliente <- datajud::datajud_cliente(chave)
+  cliente <- datajud_cliente(chave)
   segredo_corpo <- "corpo-reservado-123"
   erro_status <- erro_http_simulado(400L, cliente, segredo_corpo)
 
@@ -125,7 +125,7 @@ test_that("erros não expõem URL, corpo nem credencial", {
 
 test_that("API exige JSON e não reproduz o corpo inválido", {
   chave <- chave_publica_teste()
-  cliente <- datajud::datajud_cliente(chave)
+  cliente <- datajud_cliente(chave)
   requisitar <- getFromNamespace("requisitar_api_datajud", "datajud")
 
   httr2::local_mocked_responses(function(req) {
@@ -193,7 +193,7 @@ test_that("obtenção da chave rejeita conteúdo e status inesperados", {
     )
   })
   expect_error(
-    datajud::obter_chave_publica_cnj(),
+    obter_chave_publica_cnj(),
     class = "datajud_erro_conteudo"
   )
 
@@ -204,7 +204,7 @@ test_that("obtenção da chave rejeita conteúdo e status inesperados", {
     )
   })
   expect_error(
-    datajud::obter_chave_publica_cnj(),
+    obter_chave_publica_cnj(),
     class = "datajud_erro_nao_encontrado"
   )
 })
@@ -213,15 +213,15 @@ test_that("cliente rejeita credenciais malformadas", {
   withr::local_envvar(DATAJUD_API_KEY = "não-é-chave")
 
   expect_error(
-    datajud::datajud_cliente(),
+    datajud_cliente(),
     class = "datajud_erro_credencial"
   )
   expect_error(
-    datajud::datajud_cliente(api_key = character()),
+    datajud_cliente(api_key = character()),
     class = "datajud_erro_credencial"
   )
   expect_error(
-    datajud::datajud_cliente(api_key = NA_character_),
+    datajud_cliente(api_key = NA_character_),
     class = "datajud_erro_credencial"
   )
 })

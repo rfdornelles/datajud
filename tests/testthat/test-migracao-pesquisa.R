@@ -32,13 +32,13 @@ test_that("exemplo de migração executa offline com os mesmos filtros", {
     .package = "datajud"
   )
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     tribunal = "TJRJ",
     classe_codigo = 1116,
     orgao_codigo = 13597,
     size = 500
   )
-  processos <- datajud::datajud_ler_processo(resultado$hits)
+  processos <- datajud_ler_processo(resultado$hits)
 
   filtros <- consulta_capturada$query$bool$filter
   campos <- unlist(lapply(filtros, function(filtro) {

@@ -7,7 +7,7 @@ resposta_http_pesquisa <- function(corpo) {
 }
 
 test_that("pesquisa simulada aceita cada filtro e todas as combinações", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   consultas <- list()
   httr2::local_mocked_responses(function(req) {
@@ -26,7 +26,7 @@ test_that("pesquisa simulada aceita cada filtro e todas as combinações", {
 
   resultados <- lapply(seq_len(nrow(combinacoes)), function(i) {
     linha <- combinacoes[i, ]
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       tribunal = "tjsp",
       assunto_codigo = if (linha$assunto) c(899, 900) else NULL,
       classe_codigo = if (linha$classe) 1116 else NULL,
@@ -58,11 +58,11 @@ test_that("pesquisa simulada aceita cada filtro e todas as combinações", {
 })
 
 test_that("resultado preserva total eq, hits e próximo cursor", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     " TJSP ",
     assunto_codigo = 899,
     size = 2,
@@ -82,12 +82,12 @@ test_that("resultado preserva total eq, hits e próximo cursor", {
 })
 
 test_that("total gte é preservado sem ser tratado como valor exato", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   corpo$hits$total <- list(value = 10000L, relation = "gte")
   httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     "TJSP", classe_codigo = 1116, cliente = cliente
   )
 
@@ -98,11 +98,11 @@ test_that("total gte é preservado sem ser tratado como valor exato", {
 })
 
 test_that("resposta vazia retorna objeto válido com zero hits", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_vazia.json")
   httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     "TJSP", orgao_codigo = 13597, cliente = cliente
   )
   tabela <- tibble::as_tibble(resultado)
@@ -118,7 +118,7 @@ test_that("resposta vazia retorna objeto válido com zero hits", {
 })
 
 test_that("ajuizamento, grau e campos são enviados e preservados na paginação", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   consultas <- list()
   httr2::local_mocked_responses(function(req) {
@@ -131,11 +131,11 @@ test_that("ajuizamento, grau e campos são enviados e preservados na paginação
     resposta_http_pesquisa(corpo)
   })
 
-  pagina <- datajud::datajud_pesquisar_processos("TJSP", assunto_codigo = 4829L,
+  pagina <- datajud_pesquisar_processos("TJSP", assunto_codigo = 4829L,
     classe_codigo = 7L, ajuizamento_de = as.Date("2024-02-29"),
     ajuizamento_ate = "2024-02-29", grau = c("g1", "JE", "G1"),
     campos = c("numeroProcesso", "id"), size = 1L, cliente = cliente)
-  seguinte <- datajud::datajud_pesquisar_proxima_pagina(pagina, pausa = 0, cliente = cliente)
+  seguinte <- datajud_pesquisar_proxima_pagina(pagina, pausa = 0, cliente = cliente)
   filtros <- consultas[[1L]]$query$bool$filter
   expect_identical(filtros[[3L]]$terms$`grau.keyword`, list("G1", "JE"))
   expect_identical(filtros[[4L]]$range$dataAjuizamento,
@@ -148,7 +148,7 @@ test_that("ajuizamento, grau e campos são enviados e preservados na paginação
 })
 
 test_that("datas, grau e campos inválidos são rejeitados antes de acessar a API", {
-  pesquisa <- function(...) datajud::datajud_pesquisar_processos("TJSP", classe_codigo = 7L, ...)
+  pesquisa <- function(...) datajud_pesquisar_processos("TJSP", classe_codigo = 7L, ...)
   expect_error(pesquisa(ajuizamento_de = "2024-02-30"), "ajuizamento_de")
   expect_error(pesquisa(ajuizamento_de = "2024-02-29", ajuizamento_ate = "2024-02-01"),
                "ajuizamento_de.*ajuizamento_ate")
@@ -158,22 +158,22 @@ test_that("datas, grau e campos inválidos são rejeitados antes de acessar a AP
 })
 
 test_that("resposta HTTP 200 com trabalho parcial gera erro de conteúdo", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   respostas_parciais <- list(list(timed_out = TRUE), list(terminated_early = TRUE),
                              list(`_shards` = list(failed = 1L)))
   for (parcial in respostas_parciais) {
     corpo <- c(carregar_fixture("resposta_vazia.json"), parcial)
     httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
-    expect_error(datajud::datajud_pesquisar_processos("TJSP", classe_codigo = 7L,
+    expect_error(datajud_pesquisar_processos("TJSP", classe_codigo = 7L,
       cliente = cliente), "resposta parcial", class = "datajud_erro_conteudo")
   }
 })
 
 test_that("impressão é compacta e conversão usa id como chave", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     "TJSP", assunto_codigo = 899, cliente = cliente
   )
 
@@ -201,12 +201,12 @@ test_that("impressão é compacta e conversão usa id como chave", {
 
 test_that("resultado não contém credenciais nem altera o ambiente global", {
   chave <- chave_publica_teste(2)
-  cliente <- datajud::datajud_cliente(chave)
+  cliente <- datajud_cliente(chave)
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
   antes <- ls(envir = .GlobalEnv, all.names = TRUE)
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     "TJSP", assunto_codigo = 899, cliente = cliente
   )
   depois <- ls(envir = .GlobalEnv, all.names = TRUE)
@@ -247,12 +247,12 @@ test_that("sanitização remove campos sensíveis recursivamente", {
 })
 
 test_that("consulta armazena cursor e filtros, mas não o cliente", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   httr2::local_mocked_responses(function(req) resposta_http_pesquisa(corpo))
   cursor <- list(1681366085550, "processo-anterior")
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     "TJSP",
     assunto_codigo = c(899, 900),
     cursor = cursor,
@@ -300,26 +300,26 @@ test_that("respostas inconsistentes falham com erro de conteúdo", {
 })
 
 test_that("pesquisa valida tribunal e cliente antes da rede", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
 
   expect_error(
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       "", assunto_codigo = 1, cliente = cliente
     ),
     "tribunal"
   )
   expect_error(
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       "TJSP", assunto_codigo = 1, cliente = list()
     ),
     "datajud_cliente"
   )
   expect_error(
-    datajud::datajud_pesquisar_processos("TJSP", cliente = cliente),
+    datajud_pesquisar_processos("TJSP", cliente = cliente),
     "ao menos um filtro"
   )
   expect_error(
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       "TJSP", classe_codigo = c(1, 2), cliente = cliente
     ),
     "único código"

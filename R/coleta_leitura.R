@@ -59,29 +59,6 @@ validar_numero_pagina_coleta <- function(pagina, total) {
   if (pagina <= .Machine$integer.max) as.integer(pagina) else as.numeric(pagina)
 }
 
-#' Abrir uma coleta do Datajud gravada em disco
-#'
-#' Lê e valida a estrutura do manifesto, os caminhos e a ausência de páginas
-#' órfãs. A função não lê o conteúdo dos arquivos NDJSON nem recalcula todos os
-#' checksums. Para validar e materializar somente uma página, use
-#' [datajud_ler_pagina()].
-#' Um diretório de coleta de vários tribunais pode ser reaberto para acessar
-#' os manifestos existentes em seus subdiretórios.
-#'
-#' @param diretorio Diretório que contém `manifesto.json` e as páginas NDJSON,
-#'   ou o diretório pai de uma coleta de vários tribunais.
-#'
-#' @return Objeto `datajud_coleta` para um tribunal, ou lista nomeada de objetos
-#'   `datajud_coleta` para os subdiretórios de tribunais existentes. Os objetos
-#'   não contêm hits em memória nem credenciais.
-#' @export
-#'
-#' @examples
-#' \dontrun{
-#' coleta <- datajud_abrir_coleta("dados/tjsp-assunto-899")
-#' coleta
-#' pagina_1 <- datajud_ler_pagina(coleta, 1)
-#' }
 datajud_abrir_coleta <- function(diretorio) {
   valido <- is.character(diretorio) &&
     length(diretorio) == 1L &&
@@ -149,7 +126,7 @@ datajud_abrir_coleta <- function(diretorio) {
     abortar_coleta_datajud(
       paste0(
         "A coleta cont\u00E9m p\u00E1gina NDJSON n\u00E3o registrada no manifesto. ",
-        "Retome-a com {.fun datajud_coletar_processos} antes de abri-la."
+        "Retome-a com {.fun datajud_baixar} antes de abri-la."
       ),
       "datajud_erro_coleta_integridade"
     )
@@ -157,27 +134,6 @@ datajud_abrir_coleta <- function(diretorio) {
   resultado_coleta_datajud(manifesto, diretorio, caminho_manifesto)
 }
 
-#' Ler somente uma página de uma coleta do Datajud
-#'
-#' Materializa os hits de um único arquivo NDJSON e os devolve como
-#' `datajud_resultado`. Nenhuma outra página de hits é aberta. O objeto pode ser
-#' convertido com `tibble::as_tibble()` ou fornecido diretamente a
-#' [datajud_ler_processo()] e [datajud_ler_movimentacoes()].
-#'
-#' @param coleta Objeto criado por [datajud_coletar_processos()] ou
-#'   [datajud_abrir_coleta()].
-#' @param pagina Número da página a ler, começando em 1.
-#'
-#' @return Objeto `datajud_resultado` com os hits da página solicitada.
-#' @export
-#'
-#' @examples
-#' \dontrun{
-#' coleta <- datajud_abrir_coleta("dados/tjsp-assunto-899")
-#' pagina <- datajud_ler_pagina(coleta, 1)
-#' tibble::as_tibble(pagina)
-#' datajud_ler_processo(pagina)
-#' }
 datajud_ler_pagina <- function(coleta, pagina) {
   validar_datajud_coleta(coleta)
   pagina <- validar_numero_pagina_coleta(pagina, length(coleta$paginas))
@@ -249,15 +205,6 @@ datajud_ler_pagina <- function(coleta, pagina) {
   )
 }
 
-#' Imprimir o resumo de uma coleta do Datajud
-#'
-#' O método usa somente os metadados que já estão no objeto. Nenhum arquivo de
-#' hits é aberto ou materializado durante a impressão.
-#'
-#' @param x Objeto `datajud_coleta`.
-#' @param ... Argumentos adicionais, atualmente ignorados.
-#'
-#' @return O próprio objeto, invisivelmente.
 #' @export
 print.datajud_coleta <- function(x, ...) {
   validar_datajud_coleta(x)

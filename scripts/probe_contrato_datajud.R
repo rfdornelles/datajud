@@ -7,8 +7,8 @@ if (!requireNamespace("datajud", quietly = TRUE)) {
 }
 argumentos <- commandArgs(trailingOnly = TRUE)
 tribunal <- if (length(argumentos) >= 1L) argumentos[[1]] else "TJSP"
-cliente <- datajud::datajud_cliente()
-endpoint <- datajud::aux_retorna_endpoint(tribunal)
+cliente <- getFromNamespace("datajud_cliente", "datajud")()
+endpoint <- getFromNamespace("aux_retorna_endpoint", "datajud")(tribunal)
 executar_probe <- getFromNamespace("executar_probe_contrato", "datajud")
 imprimir_probe <- getFromNamespace("imprimir_probe_contrato", "datajud")
 resultado <- executar_probe(endpoint, cliente)

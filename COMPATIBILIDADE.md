@@ -13,6 +13,37 @@ contagens e registros não são garantias de estabilidade do pacote. O pacote de
 validar respostas incompatíveis e apresentar erro claro, sem mudar silenciosamente
 o significado dos retornos. Mudanças das TPU devem registrar versão e proveniência.
 
+## Migração para 0.2.0
+
+A interface pública agora se limita a `datajud_baixar()` e `datajud_ler()`.
+Para adaptar scripts, use o mapeamento abaixo.
+
+| Uso anterior | Chamada atual |
+|---|---|
+| `datajud_pesquisar_processos()` | `x <- datajud_baixar("TJMG", assunto = 13390)` |
+| `datajud_pesquisar_proxima_pagina()` ou `datajud_coletar_processos()` | `x <- datajud_baixar("TJMG", assunto = 13390, tudo = TRUE, pasta = "dados/tjmg")` |
+| `datajud_consultar_processo()` | `datajud_baixar(processo = numeros_cnj)` |
+| `datajud_cliente()` | Omita o cliente ou passe `cliente = list(timeout = 300)` |
+| `datajud_abrir_coleta()` | `datajud_ler("dados/tjmg", tipo = "resumo")` |
+| `datajud_ler_pagina()` | `datajud_ler(x, paginas = 2, tipo = "bruto")` |
+| `datajud_ler_processo()` | `datajud_ler(x)` |
+| `datajud_ler_movimentacoes()` | `datajud_ler(x, tipo = "movimentos")` |
+| `datajud_desaninhar_assuntos()` | `datajud_ler(x, tipo = "assuntos")` |
+| `datajud_listar_tribunais()` e `tribunais` | `datajud_ler(catalogo = "tribunais")` |
+| `datajud_buscar_assunto()` e `datajud_assuntos` | `datajud_ler(catalogo = "assuntos", busca = "dano moral")` |
+| `datajud_buscar_classe()` e `datajud_classes` | `datajud_ler(catalogo = "classes", ativos = NULL, limite = Inf)` |
+
+Troque `assunto_codigo`, `classe_codigo`, `orgao_codigo`, `size` e `diretorio`
+por `assunto`, `classe`, `orgao`, `tamanho_pagina` e `pasta`. Para consultar o país
+inteiro, indique `tribunal = "todos"`. A amostra usa até 100 registros ao todo.
+Os antigos limites de páginas e registros na coleta completa deixam de ser
+públicos. Para ler parte dos dados, use `paginas` ou `por_pagina`.
+
+Os manifestos de versão 1 continuam válidos. A coluna `id` em movimentos
+preserva os registros distintos que compartilham o mesmo número CNJ.
+Para juntar as tabelas, use `merge(movimentos, processos, by = "id")`.
+Revise análises que contavam movimentos por número CNJ ou posição da coluna.
+
 ## Antes de 1.0.0
 
 A versão atual de desenvolvimento é experimental. Mudanças incompatíveis podem

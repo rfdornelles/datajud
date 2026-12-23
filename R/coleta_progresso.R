@@ -8,7 +8,7 @@ iniciar_progresso_coleta <- function(verboso, tribunais, diretorio, tamanho, ass
   p$anteriores <- p$novos <- p$paginas <- 0
   p$concluidos <- p$limitados <- p$falhas <- 0L
   cli::cli_h1("DataJud {.subtle /} Coleta de processos")
-  cli::cli_alert_info("Tribunais: {.strong {p$total}}  |  Processos por p\u00E1gina: {tamanho}")
+  cli::cli_alert_info("Consultas: {.strong {p$total}}  |  Processos por p\u00E1gina: {tamanho}")
   if (length(assuntos)) {
     codigos <- paste(assuntos, collapse = ", ")
     cli::cli_alert_info("Assuntos: {codigos}")
@@ -70,7 +70,7 @@ progresso_resultado_coleta <- function(p, manifesto) {
     taxa <- round(p$novos / max(1, as.numeric(difftime(Sys.time(), p$inicio, units = "secs"))))
     cli::cli_h2("Resumo da coleta {.subtle / {tempo}}")
     cli::cli_text(
-      "{.strong Tribunais}  |  {.green Conclu\u00EDdos: {p$concluidos}}  |  {.yellow Com limite: {p$limitados}}  |  {.red Falhas: {p$falhas}}"
+      "{.strong Consultas}  |  {.green Conclu\u00EDdos: {p$concluidos}}  |  {.yellow Com limite: {p$limitados}}  |  {.red Falhas: {p$falhas}}"
     )
     cli::cli_text(
       "Nesta execu\u00E7\u00E3o  |  {.strong Processos novos: {numero_coleta(p$novos)}}  |  P\u00E1ginas gravadas: {numero_coleta(p$paginas)}"

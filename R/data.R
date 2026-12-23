@@ -1,78 +1,77 @@
-#' Endpoints dos Tribunais no Datajud
-#'
-#' Este conjunto de dados foi obtido da API pública do Datajud e contém os endpoints de diversos tribunais.
-#' Inclui a sigla do tribunal, o tipo de justiça a que pertence (como Estadual, Federal, Trabalhista, etc.),
-#' e o nome completo do tribunal. A extração e processamento dos dados são feitos através de uma função que consulta
-#' a API, extrai as siglas das URLs, classifica o ramo da justiça de cada tribunal e ajusta os nomes dos tribunais conforme necessário.
-#'
-#' @format Um data frame com as seguintes colunas:
-#' \describe{
-#'   \item{tribunal}{Nome completo do tribunal.}
-#'   \item{sigla}{Sigla do tribunal extraída da URL do endpoint.}
-#'   \item{tipo}{Classificação do ramo da justiça a que o tribunal pertence (Estadual, Federal, Trabalhista, etc.).}
-#'   \item{url}{URL do endpoint da API pública do tribunal.}
-#' }
-#' @source \url{https://datajud-wiki.cnj.jus.br/api-publica/endpoints/}
-#' @import tibble
-"tribunais"
+# As bases são privadas e carregadas sob demanda. Apenas as duas operações
+# principais entram na lista de sugestões de datajud::.
+catalogo_local <- local({
+  bases <- new.env(parent = emptyenv())
+  function(nome) {
+    if (!exists(nome, bases, inherits = FALSE)) {
+      arquivo <- system.file("catalogos", paste0(nome, ".rda"),
+                             package = "datajud", mustWork = TRUE)
+      load(arquivo, envir = bases)
+    }
+    bases[[nome]]
+  }
+})
 
-#' Assuntos das Tabelas Processuais Unificadas do CNJ
-#'
-#' Cópia local das TPU, com uma linha por código e itens ativos e inativos.
-#' A consulta destes dados não realiza downloads. A versão e a proveniência
-#' estão no atributo `tpu_fontes`: URLs, data da versão, instante de download
-#' em UTC e hashes MD5 dos arquivos originais e dos catálogos.
-#' Pais omitidos pelas planilhas são complementados pela tabela SQL oficial
-#' da mesma versão. Seus códigos estão em `tpu_ancestrais_sql`; suas datas são
-#' `NA` e as listas de aplicabilidade são vazias, pois esses campos não são
-#' inferidos dos filhos nem das datas administrativas do SQL.
-#'
-#' @format Um tibble ordenado por `codigo`, com as colunas:
-#' \describe{
-#'   \item{codigo}{Código TPU inteiro e único.}
-#'   \item{nome}{Nome oficial em UTF-8.}
-#'   \item{codigo_pai}{Código inteiro do pai; `NA` para raízes.}
-#'   \item{ativo}{Lógico; `FALSE` indica texto riscado na exportação do SGT
-#'     ou situação inativa no SQL para ancestrais complementados.}
-#'   \item{data_publicacao, data_alteracao, data_inativacao, data_reativacao}{
-#'     Datas (`Date`), sem componente de horário; `NA` quando não informado.
-#'     Publicação é a menor data informada entre os segmentos. As variantes
-#'     divergentes ficam no atributo `tpu_publicacoes_divergentes`, com código,
-#'     data, segmento e grau da fonte.
-#'     Datas de inativação podem faltar inclusive em itens inativos.}
-#'   \item{segmentos}{Lista de vetores de texto com os segmentos de aplicação.}
-#'   \item{graus}{Lista de vetores de texto com os rótulos completos de aplicação
-#'     do catálogo, incluindo segmento e grau, tribunal ou órgão. Os rótulos
-#'     completos preservam o vínculo entre segmento e aplicação.}
-#' }
-#' @details
-#' Para atualizar, o mantenedor executa `Rscript data-raw/tpu.R --atualizar`
-#' na raiz do repositório. A descoberta da versão é automática. A reprodução
-#' da versão registrada usa `Rscript data-raw/tpu.R`; `--offline` exige as
-#' fontes no cache local. A atualização falha se houver conflitos de nome,
-#' pai, status ou datas não ausentes (exceto publicação), pais ausentes ou ciclos
-#' na hierarquia.
-#' Separadores sem nome do exportador não são registros; pais ausentes são
-#' recuperados recursivamente da tabela `ITENS` do SQL oficial.
-#' Consulte também `inst/extdata/tpu-fontes.csv` e `data-raw/README-tpu.md`
-#' no repositório para a estratégia de reprodução e atualização.
-#' @source \url{https://www.cnj.jus.br/sgt/versoes.php?tipo_tabela=A}
-#' @examples
-#' head(datajud_assuntos[c("codigo", "nome", "codigo_pai", "ativo")])
-#' unique(attr(datajud_assuntos, "tpu_fontes")$versao)
-"datajud_assuntos"
+ler_catalogo <- function(catalogo, busca, ativos, codigo_pai, limite) {
+  catalogo <- match.arg(catalogo, c("assuntos", "classes", "tribunais"))
+  if (catalogo == "tribunais") {
+    tabela <- datajud_listar_tribunais()
+    if (is.null(busca)) return(tabela)
+    termo <- normalizar_busca_tpu(busca)
+    if (termo %in% names(grupos_tribunais_datajud())) return(datajud_listar_tribunais(termo))
+    texto <- normalizar_busca_tpu(paste(tabela$sigla, tabela$tribunal))
+    return(tabela[grepl(termo, texto, fixed = TRUE), ])
+  }
+  base <- catalogo_local(paste0("datajud_", catalogo))
+  x <- buscar_tpu(base, busca, ativos, codigo_pai, limite)
+  x$nome_pai <- base$nome[match(x$codigo_pai, base$codigo)]
+  x
+}
 
-#' Classes das Tabelas Processuais Unificadas do CNJ
-#'
-#' Cópia local de classes processuais, incluindo itens ativos e inativos.
-#' Não realiza downloads durante o uso. Possui o mesmo esquema, atributo
-#' `tpu_fontes` e estratégia de atualização de [datajud_assuntos].
-#'
-#' @format Um tibble com uma linha por código, ordenado por `codigo`.
-#'   As colunas são `codigo`, `nome`, `codigo_pai`, `ativo`,
-#'   `data_publicacao`, `data_alteracao`, `data_inativacao`, `data_reativacao`,
-#'   `segmentos` e `graus`; veja [datajud_assuntos] para tipos e significado.
-#' @source \url{https://www.cnj.jus.br/sgt/versoes.php?tipo_tabela=C}
-#' @examples
-#' head(datajud_classes[c("codigo", "nome", "ativo")])
-"datajud_classes"
+resolver_tpu <- function(valor, catalogo) {
+  if (!is.character(valor)) return(valor)
+  if (!length(valor) || anyNA(valor) || any(!nzchar(trimws(valor)))) {
+    cli::cli_abort("Informe um nome ou c\u00f3digo de {catalogo}.")
+  }
+  vapply(valor, function(termo) {
+    if (grepl("^[0-9]+$", termo)) return(as.numeric(termo))
+    x <- ler_catalogo(catalogo, termo, TRUE, NULL, Inf)
+    exatos <- which(normalizar_busca_tpu(x$nome) == normalizar_busca_tpu(termo))
+    if (length(exatos) == 1L) return(x$codigo[exatos])
+    if (length(exatos)) x <- x[exatos, ]
+    opcoes <- utils::head(paste(x$codigo, x$nome, x$nome_pai, sep = " - "), 10L)
+    cli::cli_abort(c(
+      "Informe um c\u00f3digo de {catalogo}. O termo {.val {termo}} n\u00e3o identifica um item \u00fanico.",
+      if (nrow(x)) stats::setNames(opcoes, rep("*", length(opcoes))),
+      "i" = "Veja datajud_ler(catalogo = {.val {catalogo}}, busca = {.val {termo}})."
+    ))
+  }, numeric(1), USE.NAMES = FALSE)
+}
+
+resolver_siglas <- function(tribunal) {
+  if (is.null(tribunal)) {
+    cli::cli_abort(c("Escolha um tribunal ou grupo antes de baixar.",
+      "i" = 'Use tribunal = "TJMG", "estadual" ou "todos".',
+      "i" = 'Veja datajud_ler(catalogo = "tribunais").'))
+  }
+  if (!is.character(tribunal) || !length(tribunal) || anyNA(tribunal)) {
+    cli::cli_abort("Informe siglas ou grupos em {.arg tribunal}.")
+  }
+  grupos <- names(grupos_tribunais_datajud())
+  unique(unlist(lapply(trimws(tribunal), function(t) {
+    if (tolower(t) %in% grupos) {
+      if (tolower(t) == "todos" && length(tribunal) > 1L) cli::cli_abort("Use todos sozinho.")
+      toupper(datajud_listar_tribunais(tolower(t))$sigla)
+    } else {
+      selecionar_tribunais_coleta(validar_tribunal_pesquisa(t))
+    }
+  }), use.names = FALSE))
+}
+
+validar_seed <- function(seed) {
+  if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
+      seed < 0 || seed > .Machine$integer.max || seed != floor(seed)) {
+    cli::cli_abort("{.arg seed} deve ser um inteiro entre 0 e 2147483647.")
+  }
+  as.integer(seed)
+}

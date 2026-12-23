@@ -12,3 +12,4 @@
 ^scripts$
 ^datajud\.Rcheck$
 ^datajud_[0-9].*\.tar\.gz$
+^src/.*[.]gc(no|da)$

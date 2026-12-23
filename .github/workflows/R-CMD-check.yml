@@ -29,7 +29,7 @@ jobs:
           install.packages(".", lib = biblioteca, repos = NULL, type = "source")
           .libPaths(c(biblioteca, .libPaths()))
           library(datajud)
-          testthat::test_dir("tests/testthat", filter = "^coleta-(ndjson|paralela)$", load_package = "none")
+          testthat::test_dir("tests/testthat", filter = "^coleta-(ndjson|paralela)$", package = "datajud", load_package = "installed")
 
   check:
     name: R 4.2

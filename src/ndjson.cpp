@@ -3,6 +3,7 @@
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
 #include <cmath>
+#include <cstring>
 #include <limits>
 
 namespace {
@@ -57,5 +58,7 @@ Rcpp::RawVector pagina_ndjson_cpp(const Rcpp::RawVector& corpo, int quantidade) 
         buffer.Put('\n');
     }
     const auto inicio = reinterpret_cast<const Rbyte*>(buffer.GetString());
-    return Rcpp::RawVector(inicio, inicio + buffer.GetSize());
+    Rcpp::RawVector saida(Rcpp::no_init(buffer.GetSize()));
+    std::memcpy(saida.begin(), inicio, buffer.GetSize());
+    return saida;
 }

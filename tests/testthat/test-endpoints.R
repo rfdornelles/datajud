@@ -1,5 +1,5 @@
 test_that("endpoint de tribunal conhecido é resolvido sem rede", {
-  endpoint <- datajud::aux_retorna_endpoint("TJSP")
+  endpoint <- aux_retorna_endpoint("TJSP")
 
   expect_type(endpoint, "character")
   expect_length(endpoint, 1L)
@@ -8,7 +8,7 @@ test_that("endpoint de tribunal conhecido é resolvido sem rede", {
 
 test_that("tribunal desconhecido gera erro acionável", {
   expect_error(
-    datajud::aux_retorna_endpoint("TRIBUNAL_INEXISTENTE"),
+    aux_retorna_endpoint("TRIBUNAL_INEXISTENTE"),
     "não encontrado"
   )
 })

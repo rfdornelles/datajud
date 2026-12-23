@@ -10,29 +10,29 @@ test_that("normalização rejeita CNJs ausentes e com tamanho inválido", {
 })
 
 test_that("consulta vetorial valida tribunal e pausa antes da rede", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   processos <- c("0000102-03.2004.8.26.0000", "0000102-03.2004.8.26.0000")
 
   expect_error(
-    datajud::datajud_consultar_processo(
+    datajud_consultar_processo(
       processos, tribunal = c("TJSP", NA), cliente = cliente
     ),
     "misturar"
   )
   expect_error(
-    datajud::datajud_consultar_processo(
+    datajud_consultar_processo(
       processos, tribunal = "TJSP", sleep = c(0, 1), cliente = cliente
     ),
     "sleep"
   )
   expect_error(
-    datajud::datajud_consultar_processo(
+    datajud_consultar_processo(
       processos, tribunal = "TJSP", sleep = 61, cliente = cliente
     ),
     "sleep"
   )
   expect_error(
-    datajud::datajud_consultar_processo(
+    datajud_consultar_processo(
       processos, tribunal = " ", cliente = cliente
     ),
     "vazio"
@@ -40,7 +40,7 @@ test_that("consulta vetorial valida tribunal e pausa antes da rede", {
 })
 
 test_that("tribunal escalar é reciclado em consulta vetorial", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   processos <- c("0000102-03.2004.8.26.0000", "0000102-03.2004.8.26.0000")
   chamadas <- character()
 
@@ -51,7 +51,7 @@ test_that("tribunal escalar é reciclado em consulta vetorial", {
     },
     .package = "datajud"
   )
-  resultado <- datajud::datajud_consultar_processo(
+  resultado <- datajud_consultar_processo(
     processos,
     tribunal = "TJSP",
     cliente = cliente

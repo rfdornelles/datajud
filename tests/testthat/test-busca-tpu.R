@@ -1,5 +1,5 @@
 fixture_busca_tpu <- function() {
-  x <- datajud_assuntos[seq_len(8), ]
+  x <- catalogo_local("datajud_assuntos")[seq_len(8), ]
   x$codigo <- c(100L, 40L, 30L, 20L, 10L, 50L, 60L, 1000000000L)
   x$nome <- c("Assunto diverso", "ação", "Áção tributária", "Ação civil",
     "Revisão de ação", "literal .*", "Classe 100", "Bilhao")
@@ -83,8 +83,8 @@ test_that("funções públicas usam bases locais e retornam códigos aceitos pel
   expect_equal(nrow(classe), 1L)
   consulta <- criar_query_datajud(assunto_codigo = assunto$codigo, classe_codigo = classe$codigo)
   expect_type(consulta, "list")
-  expect_identical(datajud_buscar_assunto("zzzinexistente"), datajud_assuntos[integer(), ])
-  expect_identical(datajud_buscar_classe("zzzinexistente"), datajud_classes[integer(), ])
+  expect_identical(datajud_buscar_assunto("zzzinexistente"), catalogo_local("datajud_assuntos")[integer(), ])
+  expect_identical(datajud_buscar_classe("zzzinexistente"), catalogo_local("datajud_classes")[integer(), ])
   expect_equal(nrow(datajud_buscar_assunto()), 20L)
   expect_true(all(datajud_buscar_assunto()$ativo))
   expect_true(all(!datajud_buscar_classe(ativos = FALSE)$ativo))

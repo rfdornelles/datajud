@@ -19,44 +19,27 @@ dicionario <- read.csv(system.file("extdata", "dicionario-retornos.csv",
 ## Como ler
 
 Este dicionário descreve os retornos do pacote e os campos persistidos no manifesto.
-O CSV que gera as tabelas é distribuído junto com o pacote e pode ser lido sem rede:
+Use a pasta de exemplo para conferir os tipos e os nomes das colunas.
 
-```{r caminho-dicionario}
-basename(system.file("extdata", "dicionario-retornos.csv", package = "datajud"))
+```{r retornos}
+pasta <- system.file("extdata", "exemplo-coleta", package = "datajud")
+datajud_ler(pasta, tipo = "resumo")
+names(datajud_ler(pasta, tipo = "movimentos"))
 ```
 
-`numeric` admite armazenamento R `integer` ou `double`: os leitores legados
-preservam o tipo numérico recebido do JSON. Os datasets TPU exigem `integer` para
-códigos. `POSIXct` representa instantes em UTC; `Date`, datas sem horário.
-`NULL` significa ausência de objeto; `NA`, ausência de valor em uma coluna.
-Campos opcionais do JSON podem estar ausentes em vez de `null`. Cardinalidade
-refere-se ao valor dentro do objeto ou a cada linha da tabela, não ao total remoto.
+O download contém as partes em memória ou referências aos arquivos.
+A leitura de processos devolve uma linha por registro, com a lista de
+assuntos e seu resumo. Cada movimento traz o id do registro de origem.
+Movimentos idênticos dentro da página são deduplicados por todas as colunas,
+incluindo o id. Somente o primeiro complemento e o primeiro órgão de cada
+movimento entram na tabela. A leitura bruta conserva os demais.
 
-- `resultado`: lista S3 `datajud_resultado`, com hits, consulta e metadados.
-- `resultado_tibble`: uma linha por hit, produzida por `tibble::as_tibble()`.
-- `processos`: uma linha por processo lido, após remover linhas duplicadas.
-- `assuntos`: tibble de cada elemento da list-column; `assuntos_desaninhados`:
-  uma linha por associação entre processo e assunto.
-- `movimentos`: uma linha por movimento, após remoção de linhas duplicadas;
-  apenas o primeiro complemento tabelado e o primeiro órgão são extraídos.
-- `coleta`: lista S3 com caminhos e metadados, sem hits materializados. A
-  coleta de vários tribunais retorna uma lista desses objetos nomeada por sigla.
-- `pagina`, `manifesto`, `limites`, `contagens` e `falha`: estruturas da coleta.
-- `tpu`: esquema compartilhado por assuntos, classes e buscas locais.
-
-Os objetos `hit` e `fonte` são estruturas remotas abertas: os campos listados são
-os consumidos pelos leitores e pelas fixtures, não uma restrição aos campos que
-a API pode acrescentar. Os objetos aninhados de formato, sistema, classe, assunto,
-órgão e movimento preservam os valores originais. `consulta$query$bool` contém
-`consulta_bool`; `consulta$sort` contém dois objetos com `order = "asc"`. Cursores
-são listas **sem nomes**; os nomes timestamp/id abaixo descrevem suas posições.
-
-Resultados tabulares vazios de `as_tibble()` e das buscas TPU preservam o esquema.
-Os leitores legados podem retornar zero colunas para uma lista de hits vazia;
-um processo sem movimentos retorna a tabela de movimentos tipada com zero linhas.
-Os atributos de proveniência das buscas TPU descrevem a base inteira, mesmo após
-filtragem. O atributo `tpu_ancestrais_sql` identifica os ancestrais recuperados do
-SQL: para eles as datas são `NA` e as listas de aplicabilidade são vazias.
+As tabelas vazias preservam as colunas. Os horários são instantes em UTC.
+Valores opcionais ausentes aparecem como NA em colunas e NULL em listas.
+Os atributos de proveniência da TPU descrevem a base completa. A consulta
+de assuntos e classes acrescenta nome_pai às colunas da TPU.
+Os objetos resultado e coleta descrevem as partes internas do download.
+Os nomes de campos da API variam conforme o tribunal e a projeção solicitada.
 
 ```{r tabelas, results='asis', echo=FALSE}
 for (objeto in unique(dicionario$objeto)) {

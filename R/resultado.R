@@ -280,12 +280,6 @@ novo_datajud_resultado <- function(resposta, tribunal, consulta,
   )
 }
 
-#' Imprimir um resultado de pesquisa do Datajud
-#'
-#' @param x Objeto `datajud_resultado`.
-#' @param ... Argumentos adicionais, atualmente ignorados.
-#'
-#' @return O próprio objeto, invisivelmente.
 #' @export
 print.datajud_resultado <- function(x, ...) {
   validar_datajud_resultado(x)
@@ -317,16 +311,6 @@ print.datajud_resultado <- function(x, ...) {
   invisible(x)
 }
 
-#' Converter um resultado do Datajud em tibble
-#'
-#' A conversão cria uma linha por hit e preserva a fonte completa em uma
-#' list-column. O campo `id` é a chave única usada pelo pacote;
-#' `numero_processo` não é usado como chave.
-#'
-#' @param x Objeto `datajud_resultado`.
-#' @param ... Argumentos adicionais, atualmente ignorados.
-#'
-#' @return Tibble com as colunas `id`, `numero_processo` e `dados`.
 #' @export
 as_tibble.datajud_resultado <- function(x, ...) {
   validar_datajud_resultado(x)

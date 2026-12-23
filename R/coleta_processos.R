@@ -1,71 +1,5 @@
 # Orquestração pública da coleta incremental.
 
-#' Coletar processos incrementalmente em arquivos NDJSON
-#'
-#' Executa a pesquisa página a página e grava cada página concluída em um
-#' arquivo NDJSON independente. A função mantém no máximo uma página de hits
-#' em memória por tribunal ativo e retorna somente caminhos e metadados. Por padrão, percorre
-#' todos os tribunais disponíveis até esgotar os resultados de cada um.
-#' As páginas concluídas permanecem disponíveis após falhas e a coleta pode
-#' ser retomada com os mesmos filtros e o mesmo diretório.
-#'
-#' @param tribunal Uma ou mais siglas de tribunal. `NULL` (padrão) ou
-#'   `"todos"` seleciona todos os tribunais de [datajud_listar_tribunais()].
-#' @param diretorio Diretório obrigatório da coleta. Para vários tribunais,
-#'   contém um subdiretório exclusivo por sigla.
-#' @param assunto_codigo Vetor opcional de códigos de assunto.
-#' @param classe_codigo Código opcional de uma única classe processual.
-#' @param orgao_codigo Vetor opcional de códigos de órgão julgador.
-#' @param size Quantidade de resultados solicitada por página, entre 1 e
-#'   10.000.
-#' @param limite_registros Máximo acumulado de registros por tribunal.
-#'   O padrão `Inf` permite coletar todos os registros disponíveis.
-#' @param limite_paginas Máximo acumulado de páginas com dados por tribunal.
-#'   O padrão `Inf` permite percorrer todas as páginas disponíveis.
-#' @param pausa Segundos entre páginas do mesmo tribunal, entre 0 e 60.
-#' @param retomar Se `TRUE`, retoma uma coleta compatível existente. Se
-#'   `FALSE`, exige que ainda não exista manifesto no diretório.
-#' @param exigir_todos_assuntos Se `TRUE`, exige todos os assuntos informados;
-#'   por padrão, qualquer assunto satisfaz o filtro.
-#' @param verboso Se `TRUE` (padrão), exibe no console o andamento por
-#'   tribunal e página, as falhas e o resumo de processos novos e existentes.
-#'   Use `FALSE` para suprimir as mensagens de progresso.
-#' @param max_active Número máximo de tribunais simultâneos (padrão 4).
-#'   Use 1 para executar em série. Cada tribunal pagina em ordem e aplica
-#'   `pausa` entre suas próprias consultas. Cada sessão paralela consome
-#'   memória para uma página e os metadados da coleta.
-#' @param cliente Objeto opcional criado por [datajud_cliente()]. Quando `NULL`,
-#'   um cliente transitório é criado automaticamente.
-#' @param retentar Se `TRUE`, repete a mesma página sem limite após falhas
-#'   transitórias de conexão, timeout ou HTTP 408, 429, 500, 502, 503 e 504.
-#'   A espera entre rodadas do cliente dobra de 10 até 300 segundos e respeita
-#'   valores maiores de `Retry-After`. Interrompa com Esc ou Ctrl+C para
-#'   retomar depois. Com `FALSE`, usa apenas as tentativas do cliente.
-#'   O padrão `NULL` ativa a repetição salvo se `max_tentativas = 1`.
-#'
-#' @details Na coleta de vários tribunais, cada tribunal possui seu próprio
-#'   manifesto e cursor. Se uma coleta for interrompida durante a paginação,
-#'   a função tenta os demais tribunais e informa as interrupções ao final.
-#'   Repita a chamada para retomar as coletas incompletas. Os limites finitos,
-#'   quando informados, são aplicados a cada tribunal individualmente.
-#'
-#' @return Para uma única sigla, objeto `datajud_coleta` com caminhos e
-#'   metadados. Para vários tribunais ou `"todos"`, uma lista nomeada pela sigla
-#'   com um objeto `datajud_coleta` por tribunal. Os hits permanecem em disco.
-#' @export
-#'
-#' @examples
-#' \dontrun{
-#' coletas <- datajud_coletar_processos(
-#'   diretorio = "dados/assuntos",
-#'   assunto_codigo = c(899, 900, 4829)
-#' )
-#' coletas$TJSP$arquivos
-#'
-#' coleta <- datajud_coletar_processos("TJSP",
-#'   diretorio = "coleta-tjsp-899", assunto_codigo = 899)
-#' coleta$arquivos
-#' }
 datajud_coletar_processos <- function(
     tribunal = NULL,
     diretorio,
@@ -377,6 +311,9 @@ coletar_processos_tribunal <- function(tribunal, diretorio, consulta,
         ),
         error = identity
       )
+      if (!is.null(evento) && inherits(tentativa, "datajud_erro_limite")) {
+        evento("limite", 429L)
+      }
       if (!inherits(tentativa, "datajud_erro_http") ||
           !isTRUE(cliente$retentar) || !isTRUE(tentativa$transitorio)) break
 

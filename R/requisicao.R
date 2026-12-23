@@ -6,20 +6,6 @@
 
 ## auxiliar para match de tribunal com o endpoint
 
-#' Retorna o endpoint correspondente ao tribunal informado
-#'
-#' Esta função auxiliar é destinada a identificar e retornar a URL do endpoint
-#' específico de um tribunal para consulta na API pública do Datajud.
-#'
-#' @param tribunal Um caractere que representa o código ou sigla do tribunal.
-#'
-#' @return Caractere com a URL do endpoint correspondente ao tribunal informado.
-#'
-#' @examples
-#' aux_retorna_endpoint("TST")
-#' aux_retorna_endpoint("trf01")
-#'
-#' @export
 aux_retorna_endpoint <- function(tribunal) {
 
     # Limpar o nome do tribunal
@@ -38,11 +24,11 @@ aux_retorna_endpoint <- function(tribunal) {
     }
 
     # Buscar o endpoint com a mesma normalização aplicada aos dois lados.
-    siglas_normalizadas <- datajud::tribunais$sigla |>
+    siglas_normalizadas <- catalogo_local("tribunais")$sigla |>
       stringr::str_remove_all("[^a-zA-Z0-9]") |>
       stringr::str_to_lower()
     indice <- siglas_normalizadas == tribunal_limpo
-    url_tribunal <- unique(datajud::tribunais$url[indice])
+    url_tribunal <- unique(catalogo_local("tribunais")$url[indice])
 
     if (length(url_tribunal) == 0) {
       cli::cli_abort("Tribunal n\u00E3o encontrado ou n\u00E3o dispon\u00EDvel no Datajud")
@@ -59,19 +45,6 @@ aux_retorna_endpoint <- function(tribunal) {
 # conforme norma: https://atos.cnj.jus.br/files/compilado23285720221017634de539229ab.pdf
 # RESOLUÇÃO Nº 65, DE 16 DE DEZEMBRO DE 2008
 
-#' Identifica o tribunal com base no número CNJ de um processo
-#'
-#' A função analisa o número CNJ de um processo e retorna a sigla do tribunal correspondente,
-#' bem como o endpoint para consulta na API pública do Datajud.
-#'
-#' @param cnj Um caractere que representa o número CNJ de um processo.
-#'
-#' @return Um vetor com duas posições: a sigla do tribunal e a URL do endpoint correspondente.
-#'
-#' @examples
-#' aux_identifica_tribunal("0000102-03.2004.8.26.0000")
-#'
-#' @export
 
 aux_identifica_tribunal <- function(cnj) {
 
@@ -193,43 +166,6 @@ datajud_requisition <- function(processo, cliente, tribunal = NA, sleep = 0.1) {
 
 ## pesquisar processos
 
-#' Consulta processos judiciais no Datajud
-#'
-#' Esta função realiza consultas de processos judiciais no Datajud, permitindo aos usuários
-#' buscar informações detalhadas por número de processo e tribunal específico. A função
-#' também suporta um intervalo de espera (`sleep`) entre as requisições para evitar sobrecarga
-#' no servidor. Quando `cliente` é omitido, a função cria um cliente transitório.
-#'
-#' @param processo Número do processo ou vetor de números dos processos a serem consultados.
-#'                 Deve ser fornecido como um valor ou vetor de caracteres.
-#' @param ... Compatibilidade temporária com `cliente` na posição antiga. Novas
-#'   chamadas devem nomear os argumentos após `processo`.
-#' @param tribunal Identificador do tribunal correspondente ao(s) processo(s) sendo consultado(s).
-#'                 Pode ser um valor único, um valor por processo ou `NA`
-#'                 escalar para inferir todos automaticamente. Não é permitido
-#'                 misturar tribunais informados e `NA` no mesmo vetor.
-#' @param sleep Tempo de espera (em segundos) entre as requisições, para evitar sobrecarga
-#'              no servidor. O valor padrão é 0.1 segundos. Deve estar entre 0 e 60.
-#' @param cliente Objeto opcional criado por [datajud_cliente()]. Quando `NULL`,
-#'   um cliente transitório é criado automaticamente.
-#'
-#' @return Uma lista com uma resposta por processo. Respostas que falharem podem ser `NULL`.
-#'
-#' @export
-#'
-#' @examples
-#' \dontrun{
-#' # Consulta simples, com cliente criado automaticamente:
-#' datajud_consultar_processo(
-#'   "0000001-89.2020.8.26.0000",
-#'   tribunal = "TJSP"
-#' )
-#' # Para consultar múltiplos processos com intervalo de espera customizado:
-#' datajud_consultar_processo(processo = c("0000001-89.2020.8.26.0000", "0000002-30.2021.8.26.0000"),
-#'                            tribunal = c("TJSP", "TJSP"),
-#'                            sleep = 1,
-#'                            cliente = datajud_cliente(timeout = 60))
-#' }
 
 datajud_consultar_processo <- function(processo,
                                        ...,

@@ -137,9 +137,7 @@ test_that("descoberta usa versão publicada e exclui planilhas de impressão", {
 
 test_that("datasets distribuídos têm tipos, hierarquia e proveniência válidos", {
   for (nome in c("datajud_assuntos", "datajud_classes")) {
-    env <- new.env()
-    utils::data(list = nome, package = "datajud", envir = env)
-    x <- env[[nome]]
+    x <- catalogo_local(nome)
     expect_silent(tpu_validar(x))
     expect_true(any(x$ativo))
     expect_true(any(!x$ativo))

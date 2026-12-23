@@ -60,6 +60,10 @@ test_that("dicionário cobre nomes e tipos dos retornos e fixtures", {
     conferir("movimentos", datajud_ler_movimentacoes(hits))
   }
   coleta <- datajud_abrir_coleta(system.file("extdata", "exemplo-coleta", package = "datajud"))
+  download <- normalizar_download(coleta)
+  conferir("download", download)
+  conferir("falhas", datajud_ler(download, tipo = "falhas"))
+  conferir("resumo", datajud_ler(download, tipo = "resumo"))
   conferir("coleta", coleta)
   conferir("coleta_metadados", coleta$metadados)
   manifesto <- jsonlite::read_json(coleta$manifesto)
@@ -70,14 +74,14 @@ test_that("dicionário cobre nomes e tipos dos retornos e fixtures", {
   for (pagina in coleta$paginas) conferir("pagina", pagina)
   conferir("resultado", datajud_ler_pagina(coleta, 2))
   conferir("falha", list(pagina = 3L, mensagem = "Exemplo sintético", classes = c("error", "condition")))
-  for (x in list(datajud_assuntos, datajud_classes)) {
+  for (x in list(catalogo_local("datajud_assuntos"), catalogo_local("datajud_classes"))) {
     conferir("tpu", x)
     conferir("tpu_atributos", attributes(x)[c("tpu_fontes", "tpu_publicacoes_divergentes", "tpu_ancestrais_sql")])
     conferir("tpu_fontes", attr(x, "tpu_fontes"))
     conferir("tpu_publicacoes", attr(x, "tpu_publicacoes_divergentes"))
   }
   conferir("cliente", datajud_cliente(chave_publica_teste()))
-  conferir("tribunais", tribunais)
+  conferir("tribunais", catalogo_local("tribunais"))
 })
 
 test_that("exemplos distribuídos são utilizáveis sem rede e não contêm cliente", {

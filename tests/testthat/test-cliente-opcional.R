@@ -1,4 +1,4 @@
-test_that("cliente é o último argumento opcional das consultas públicas", {
+test_that("cliente é o último argumento opcional das consultas internas", {
   funcoes <- c(
     "datajud_consultar_processo",
     "datajud_coletar_processos",
@@ -7,7 +7,7 @@ test_that("cliente é o último argumento opcional das consultas públicas", {
   )
 
   for (nome in funcoes) {
-    argumentos <- formals(getExportedValue("datajud", nome))
+    argumentos <- formals(getFromNamespace(nome, "datajud"))
     expect_identical(tail(names(argumentos), 1L), "cliente", info = nome)
     expect_true("cliente" %in% names(argumentos), info = nome)
     expect_null(argumentos$cliente, info = nome)
@@ -27,7 +27,7 @@ test_that("pesquisa geral cria cliente transitório quando omitido", {
     .package = "datajud"
   )
 
-  resultado <- datajud::datajud_pesquisar_processos(
+  resultado <- datajud_pesquisar_processos(
     "TJSP",
     assunto_codigo = 899
   )
@@ -43,7 +43,7 @@ test_that("consulta vetorial resolve o cliente implícito somente uma vez", {
   withr::local_envvar(DATAJUD_API_KEY = chave, DATAJUD_EMAIL = "")
   processos <- rep("0000102-03.2004.8.26.0000", 2L)
   chamadas_cliente <- 0L
-  cliente_original <- datajud::datajud_cliente
+  cliente_original <- datajud_cliente
 
   testthat::local_mocked_bindings(
     datajud_cliente = function(...) {
@@ -59,7 +59,7 @@ test_that("consulta vetorial resolve o cliente implícito somente uma vez", {
     .package = "datajud"
   )
 
-  resultado <- datajud::datajud_consultar_processo(
+  resultado <- datajud_consultar_processo(
     processos,
     tribunal = "TJSP",
     sleep = 0
@@ -70,7 +70,7 @@ test_that("consulta vetorial resolve o cliente implícito somente uma vez", {
 })
 
 test_that("cliente explícito prevalece e não chama a resolução automática", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste(2))
+  cliente <- datajud_cliente(chave_publica_teste(2))
   processo <- "0000102-03.2004.8.26.0000"
 
   testthat::local_mocked_bindings(
@@ -86,7 +86,7 @@ test_that("cliente explícito prevalece e não chama a resolução automática",
     .package = "datajud"
   )
 
-  resultado <- datajud::datajud_consultar_processo(
+  resultado <- datajud_consultar_processo(
     processo,
     tribunal = "TJSP",
     sleep = 0,
@@ -98,7 +98,7 @@ test_that("cliente explícito prevalece e não chama a resolução automática",
 })
 
 test_that("posição antiga do cliente funciona com aviso de depreciação", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
   corpo <- carregar_fixture("resposta_pesquisa_processos.json")
   testthat::local_mocked_bindings(
     requisitar_api_datajud = function(cliente, endpoint, query) corpo,
@@ -112,7 +112,7 @@ test_that("posição antiga do cliente funciona com aviso de depreciação", {
   )
 
   expect_warning(
-    resultado <- datajud::datajud_pesquisar_processos(
+    resultado <- datajud_pesquisar_processos(
       "TJSP",
       cliente,
       assunto_codigo = 899
@@ -122,7 +122,7 @@ test_that("posição antiga do cliente funciona com aviso de depreciação", {
   expect_s3_class(resultado, "datajud_resultado")
 
   expect_warning(
-    processo <- datajud::datajud_consultar_processo(
+    processo <- datajud_consultar_processo(
       "0000102-03.2004.8.26.0000",
       cliente,
       tribunal = "TJSP",
@@ -134,10 +134,10 @@ test_that("posição antiga do cliente funciona com aviso de depreciação", {
 })
 
 test_that("argumentos posicionais ambíguos produzem erro acionável", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
 
   expect_error(
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       "TJSP",
       899,
       assunto_codigo = 899,
@@ -146,7 +146,7 @@ test_that("argumentos posicionais ambíguos produzem erro acionável", {
     "devem ser nomeados"
   )
   expect_error(
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       "TJSP",
       cliente,
       assunto_codigo = 899,
@@ -157,10 +157,10 @@ test_that("argumentos posicionais ambíguos produzem erro acionável", {
 })
 
 test_that("argumentos nomeados desconhecidos identificam o possível erro", {
-  cliente <- datajud::datajud_cliente(chave_publica_teste())
+  cliente <- datajud_cliente(chave_publica_teste())
 
   expect_error(
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       "TJSP",
       tribunall = "TJSP",
       assunto_codigo = 899,
@@ -169,7 +169,7 @@ test_that("argumentos nomeados desconhecidos identificam o possível erro", {
     "Argumento nomeado desconhecido.*tribunall"
   )
   expect_error(
-    datajud::datajud_consultar_processo(
+    datajud_consultar_processo(
       "0000102-03.2004.8.26.0000",
       sleeep = 0,
       tribunal = "TJSP",
@@ -178,7 +178,7 @@ test_that("argumentos nomeados desconhecidos identificam o possível erro", {
     "Argumento nomeado desconhecido.*sleeep"
   )
   expect_error(
-    datajud::datajud_pesquisar_processos(
+    datajud_pesquisar_processos(
       "TJSP",
       filtro = 1,
       limite = 100,
@@ -201,7 +201,7 @@ test_that("cliente implícito não cria objetos no ambiente global", {
   )
   antes <- ls(envir = .GlobalEnv, all.names = TRUE)
 
-  datajud::datajud_pesquisar_processos("TJSP", assunto_codigo = 899)
+  datajud_pesquisar_processos("TJSP", assunto_codigo = 899)
 
   depois <- ls(envir = .GlobalEnv, all.names = TRUE)
   expect_identical(depois, antes)

@@ -14,127 +14,60 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 library(datajud)
 ```
 
-## Percorrer páginas
+## Coleta em disco
 
-Uma [pesquisa](pesquisa-e-leitura.html) retorna uma página. A consulta ordena por
-`@timestamp` e `id.keyword`, ambos crescentes. O cursor é uma lista de dois
-valores: timestamp numérico em milissegundos e ID textual. Não o transforme em um
-vetor numérico nem monte cursores a partir do número do processo.
-
-```{r pagina-local}
-pagina <- readRDS(system.file("extdata", "exemplo-resultado.rds", package = "datajud"))
-pagina$metadados$proximo_cursor
+```{r, eval=FALSE}
+dados <- datajud_baixar("TJMG", assunto = 13390, tudo = TRUE, pasta = "dados/tjmg")
 ```
 
-A função seguinte preserva filtros e ordenação e faz no máximo uma requisição.
-Para não executar um laço ilimitado, escolha um máximo de páginas e interrompa
-quando receber `NULL` ou uma página vazia:
+Cada registro da API ocupa uma linha de um arquivo NDJSON. O manifesto mantém
+a consulta, os cursores e o checksum de cada página. Repita a chamada com os
+mesmos filtros, tamanho de página e pasta para retomar. Se já existir uma
+amostra salva com os mesmos parâmetros, ela será aproveitada.
 
-```{r paginar-rede, eval=FALSE}
-cliente <- datajud_cliente()
-pagina <- datajud_pesquisar_processos("TJSP", assunto_codigo = 899,
-  size = 100, cliente = cliente)
-for (numero in seq_len(10)) {
-  if (is.null(pagina) || pagina$metadados$quantidade_recebida == 0L) break
-  processos <- datajud_ler_processo(pagina)
-  # Analise ou grave esta página aqui, antes de avançar.
-  if (numero < 10) {
-    pagina <- datajud_pesquisar_proxima_pagina(pagina, pausa = 0.5, cliente = cliente)
-  }
-}
+A relação `gte` significa “pelo menos”. A coleta continua mesmo depois de
+10 mil resultados. O encerramento ocorre quando uma página vazia confirma o fim
+ou o total informado como exato (`eq`) é atingido.
+
+## Quando há paralelismo
+
+As consultas a tribunais ou números CNJ distintos podem prosseguir juntas.
+Para um tribunal com datas inicial e final, a coleta completa em pasta nova
+usa até quatro períodos de dias inteiros em UTC. Ambos os dias extremos são
+incluídos. Cada período termina imediatamente antes do início do seguinte.
+Os arquivos ficam em subpastas, com a ordem registrada em `indice-datajud.json`.
+Sem as duas datas ou ao retomar um cursor único, a consulta segue em série.
+
+```{r, eval=FALSE}
+datajud_baixar("TJMG", assunto = 13390, tudo = TRUE,
+  ajuizamento_de = "2024-01-01", ajuizamento_ate = "2024-12-31",
+  pasta = "dados/tjmg-2024", max_active = 4)
 ```
 
-`proximo_cursor` vem do último hit. Sua presença não garante que ainda existam
-resultados: uma requisição adicional pode retornar página vazia. Total `gte` é
-apenas limite inferior. O pacote interrompe cursor repetido ou IDs repetidos entre
-páginas consecutivas. O cursor não cria um snapshot remoto: atualizações na API
-podem alterar os resultados entre requisições.
+É possível mudar `max_active` na retomada. Use 1 para rodar em série.
+Se a API ainda responder HTTP 429 após as tentativas do cliente, o pacote
+reduz pela metade as vagas para novas páginas, mantendo ao menos uma.
+A cada dez páginas bem-sucedidas, recupera uma vaga até o limite configurado.
+O Datajud pode ser atualizado entre as páginas. Registre a data da coleta
+e acompanhe eventuais alterações nos resultados.
 
-## Coletar em disco
+## Ler por partes
 
-Para volumes maiores, `datajud_coletar_processos()` grava uma página por arquivo
-NDJSON, com um hit JSON por linha, e um manifesto. Mantém no máximo uma página de
-hits em memória por tribunal ativo e percorre todas as páginas disponíveis.
-Por padrão, quatro sessões R consultam tribunais simultaneamente e cada vaga
-liberada recebe o próximo tribunal pendente. Cada sessão usa memória própria.
-Use `max_active = 1L` para executar em série. A pausa é aplicada entre páginas
-do mesmo tribunal. O console mostra o andamento e o resumo da execução.
-O retorno mantém a ordem das siglas mesmo quando as respostas chegam fora de ordem.
-Omitir `tribunal` seleciona todos os tribunais de `datajud_listar_tribunais()`.
-
-```{r coletar-rede, eval=FALSE}
-cliente <- datajud_cliente()
-coletas <- datajud_coletar_processos(
-  diretorio = "dados/assuntos", assunto_codigo = c(899, 900, 4829),
-  size = 100,
-  pausa = 0.5, cliente = cliente
-)
-coletas$TJSP$metadados
+```{r}
+pasta <- system.file("extdata", "exemplo-coleta", package = "datajud")
+datajud_ler(pasta, tipo = "resumo")
+datajud_ler(pasta, paginas = 2, colunas = c("id", "numero_processo"))
+contagens <- datajud_ler(pasta, tipo = "movimentos", por_pagina = nrow)
+sum(unlist(contagens))
 ```
 
-Para vários tribunais, o retorno é uma lista de objetos `datajud_coleta`
-nomeada pela sigla. O diretório pai contém subdiretórios como `TJSP` e `TJRJ`,
-cada um com manifesto e cursor próprios. É possível selecionar um subconjunto
-com `tribunal = c("TJSP", "TJRJ")`. Uma única sigla retorna diretamente
-um `datajud_coleta` e usa o diretório informado para essa coleta.
+A numeração começa em 1 após filtrar tribunais. Para reunir várias páginas
+em memória, a estimativa usa os tamanhos dos arquivos e até três páginas
+pequena, mediana e grande. O pico considera a coexistência dos lotes e da
+tabela final, além do processamento da maior página. A estimativa pode variar
+com a quantidade de movimentos. O pacote informa e segue automaticamente.
+`por_pagina` mantém em memória os resultados devolvidos pela função. Devolva
+uma contagem ou um resumo pequeno para limitar o consumo.
 
-`limite_registros` e `limite_paginas` têm padrão `Inf`. Os limites finitos
-opcionais se aplicam ao total acumulado de cada tribunal, incluindo o que já
-foi gravado. A última página pode ser menor para respeitar um limite finito de
-registros. Cada coleta individual exige um diretório exclusivo com manifesto
-compatível se já houver arquivos.
-
-## Retomar após limite ou falha
-
-Uma falha de requisição preserva as páginas anteriores e registra o erro no
-manifesto. Durante uma coleta de vários tribunais, a função tenta os demais
-tribunais e informa as interrupções ao final. Para retomar, repita a seleção
-de tribunais, os filtros, o `size` e o diretório. Se uma coleta antiga atingiu
-um limite, omita os argumentos de limite para continuar até o fim dos resultados.
-`retomar = TRUE` é o padrão. Mudar filtros ou tamanho de página altera a
-consulta e exige outra pasta.
-
-```{r retomar-rede, eval=FALSE}
-coletas <- datajud_coletar_processos(
-  diretorio = "dados/assuntos", assunto_codigo = c(899, 900, 4829),
-  size = 100,
-  pausa = 0.5, retomar = TRUE, cliente = cliente
-)
-```
-
-A retomada verifica checksums e compatibilidade e tenta reconciliar uma página
-concluída que ainda não tenha sido registrada no manifesto. Uma coleta já completa
-é devolvida sem nova pesquisa. `retomar = FALSE` exige ausência de manifesto.
-Não edite manualmente cursores, checksums ou contagens para contornar erros.
-
-## Reabrir e ler somente uma página, offline
-
-A coleta sintética distribuída contém dois arquivos, com um processo em cada.
-Sua abertura não depende de cliente nem de rede:
-
-```{r reabrir-local}
-diretorio <- system.file("extdata", "exemplo-coleta", package = "datajud")
-coleta <- datajud_abrir_coleta(diretorio)
-coleta
-basename(coleta$arquivos)
-pagina_1 <- datajud_ler_pagina(coleta, 1)
-datajud_ler_processo(pagina_1)[c("id", "numero_processo")]
-```
-
-A abertura de um diretório pai de vários tribunais retorna as coletas
-existentes em uma lista nomeada por sigla. Por exemplo,
-`datajud_abrir_coleta("dados/assuntos")$TJSP` permite acessar a coleta do TJSP.
-
-A abertura valida o manifesto, os caminhos e a ausência de páginas órfãs, sem
-carregar todos os hits nem recalcular todos os hashes. `datajud_ler_pagina()`
-valida o checksum e o conteúdo da página selecionada. Os leitores de processos e
-movimentos recebem essa página; não materializam uma coleta inteira implicitamente.
-A tentativa de ler página inexistente pode ser tratada sem rede:
-
-```{r erro-pagina}
-tryCatch(datajud_ler_pagina(coleta, 99),
-  datajud_erro_coleta_pagina = function(e) conditionMessage(e))
-```
-
-Consulte o [dicionário](dicionario-retornos.html) para os campos do manifesto e os
-[erros](autenticacao-e-erros.html) para distinguir falhas de rede e integridade.
+Veja [pesquisa e leitura](pesquisa-e-leitura.html), [autenticação](autenticacao-e-erros.html)
+e o [dicionário](dicionario-retornos.html).
