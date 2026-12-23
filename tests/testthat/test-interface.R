@@ -91,7 +91,7 @@ test_that("CNJ preserva zeros, deduplica a entrada e relata ausentes e divergên
 
 test_that("páginas selecionadas têm ordem estável, lotes e RNG local", {
   d <- pasta_exemplo()
-  expect_message(x <- datajud_ler(d), "Memória disponível")
+  expect_message(x <- datajud_ler(d), "RAM total")
   expect_equal(nrow(x), 2)
   expect_equal(datajud_ler(d, paginas = c(2,1), colunas = "id", verboso = FALSE)$id, rev(x$id))
   expect_equal(nrow(datajud_ler(d, tipo = "assuntos", verboso = FALSE)), 3)
@@ -110,7 +110,7 @@ test_that("páginas selecionadas têm ordem estável, lotes e RNG local", {
   expect_identical(unlist(vals), withr::with_seed(123L, runif(2)))
   expect_error(datajud_ler(d, por_pagina = function(x) stop("parou"), verboso = FALSE), "parou")
   expect_identical(.Random.seed, antes)
-  local_mocked_bindings(memoria_disponivel = function() NA_real_, .package = "datajud")
+  local_mocked_bindings(memoria_disponivel = function() list(total = NA_real_, disponivel = NA_real_), .package = "datajud")
   expect_message(datajud_ler(d), "Continuando")
   expect_match(formatar_memoria(2^30), "GiB")
 })
@@ -233,4 +233,12 @@ test_that("códigos em texto e inteiros coexistem na leitura de várias páginas
 test_that("datas alternativas em UTC e datas inválidas preservam as linhas", {
   expect_warning(x <- datas_utc(c("2024-01-01T14:00:00Z", "31/12/2024", "incorreta", "")), "Datas sem")
   expect_equal(format(x, "%Y-%m-%d %H:%M:%S", tz = "UTC"), c("2024-01-01 14:00:00", "2024-12-31 00:00:00", NA, NA))
+})
+
+test_that("RAM física e estimativa de disponibilidade são distintas", {
+  local_mocked_bindings(ps_system_memory = function() {
+    list(total = 16 * 1024^3, avail = 3.38 * 1024^3)
+  }, .package = "ps")
+  expect_equal(memoria_disponivel(), list(total = 16 * 1024^3, disponivel = 3.38 * 1024^3))
+  expect_message(datajud_ler(pasta_exemplo()), "16[.,]00 GiB.*ps.*3[.,]38 GiB")
 })

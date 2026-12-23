@@ -74,7 +74,10 @@ A numeração começa em 1 após filtrar tribunais. Para reunir várias páginas
 em memória, a estimativa usa os tamanhos dos arquivos e até três páginas
 pequena, mediana e grande. O pico considera a coexistência dos lotes e da
 tabela final, além do processamento da maior página. A estimativa pode variar
-com a quantidade de movimentos. O pacote informa e segue automaticamente.
+com a quantidade de movimentos. O painel separa a RAM física total da estimativa de disponibilidade
+(`ps::ps_system_memory()$avail`). No macOS essa medida pode diferir
+do Monitor de Atividade. Ela orienta o aviso e não limita a memória do R.
+O pacote informa e segue automaticamente.
 `por_pagina` mantém em memória os resultados devolvidos pela função. Devolva
 uma contagem ou um resumo pequeno para limitar o consumo.
 
