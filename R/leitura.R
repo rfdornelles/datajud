@@ -51,10 +51,11 @@ mapear_paginas <- function(partes, resumo, paginas) {
 }
 
 memoria_disponivel <- function() {
-  tryCatch({
-    bytes <- ps::ps_system_memory()$avail
-    if (!is.numeric(bytes) || length(bytes) != 1L || !is.finite(bytes)) NA_real_ else bytes
-  }, error = function(e) NA_real_)
+  info <- tryCatch(ps::ps_system_memory(), error = function(e) NULL)
+  bytes <- function(x) {
+    if (is.numeric(x) && length(x) == 1L && is.finite(x) && x >= 0) x else NA_real_
+  }
+  list(total = bytes(info$total), disponivel = bytes(info$avail))
 }
 
 formatar_memoria <- function(x) {
@@ -68,12 +69,14 @@ estimar_leitura <- function(partes, mapa, ler) {
     partes[[mapa$parte[i]]]$arquivos[mapa$numero[i]]
   }, character(1))
   tamanhos <- as.numeric(file.size(caminhos))
-  livres <- memoria_disponivel()
+  memoria <- memoria_disponivel()
+  livres <- memoria$disponivel
   amostra <- order(tamanhos)[unique(c(1L, ceiling(length(tamanhos) / 2), length(tamanhos)))]
   medidas <- vapply(amostra, function(i) as.numeric(utils::object.size(ler(i))), numeric(1))
   tabela <- sum(medidas) * sum(tamanhos) / max(1, sum(tamanhos[amostra]))
   pico <- 2 * tabela + max(tamanhos) * 5
-  cli::cli_alert_info("Estimativa para a tabela: {formatar_memoria(tabela)}. Pico aproximado: {formatar_memoria(pico)}. Mem\u00f3ria dispon\u00edvel: {formatar_memoria(livres)}.")
+  cli::cli_alert_info("Estimativa para a tabela: {formatar_memoria(tabela)}. Pico aproximado: {formatar_memoria(pico)}.")
+  cli::cli_alert_info("RAM total: {formatar_memoria(memoria$total)} | Dispon\u00edvel segundo o pacote ps (estimativa): {formatar_memoria(livres)}.")
   if (!is.finite(livres) || !is.finite(pico) || pico > 0.6 * livres || pico > 512 * 1024^2) {
     cli::cli_alert_warning("A leitura pode consumir muita mem\u00f3ria. Para reduzir o uso, escolha paginas ou por_pagina. Continuando...")
   }
